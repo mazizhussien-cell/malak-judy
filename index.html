@@ -432,6 +432,9 @@ const SFX = {
   roar: () => { tone(90, 55, 1.1, 'sawtooth', .25); noise(1.1, .4, 400, 'lowpass'); },
   super: () => { tone(200, 2000, .8, 'sawtooth', .12); [0, 4, 7, 12, 16, 19].forEach((m, i) => tone(mtof(76 + m), mtof(76 + m), .3, 'sine', .15, .1 + i * .07)); },
   seed: () => tone(300, 200, .08, 'square', .04),
+  snow: () => { noise(.35, .5, 3000, 'highpass'); [0, 3, 7, 12, 15].forEach((m, i) => tone(mtof(88 + m), mtof(88 + m), .25, 'triangle', .1, i * .04)); },
+  freeze: () => { tone(2400, 1800, .2, 'sine', .08); noise(.15, .25, 5000, 'highpass'); },
+  snowready: () => [0, 7, 12, 19].forEach((m, i) => tone(mtof(84 + m), mtof(84 + m), .3, 'sine', .14, i * .08)),
   rumble: () => noise(1.2, .5, 120, 'lowpass')
 };
 function sfx(n) { if (AC && !muted) try { SFX[n](); } catch (e) { } }
@@ -456,6 +459,7 @@ const PLATS = [[{ x: 330, y: 430, w: 200 }, { x: 800, y: 410, w: 220 }], [{ x: 1
 let T = 0, slow = 1;
 const S = { mode: 'menu', level: 1, cur: 'malak', wp: 'ball', pl: { malak: { score: 0, ch: 2 }, judy: { score: 0, ch: 2 } }, boss: null, shake: 0, flash: 0, banner: '', bannerT: 0 };
 let P = null, en = [], pb = [], eb = [], parts = [], floats = [], picks = [], traps = [], decor = [], plats = [];
+let snow = 0, snowLeft = 2, snowReadyShown = false, prevSnow = false;
 let kills = 0, spawnT = 0, trapT = 0, combo = 0, comboT = 0, sup = 0, superT = 0, modeT = 0, lastClearBonus = 0, turnMsg = null, beamHit = null, lastLaser = 0, best = 0;
 try { best = +localStorage.getItem('mj_best') || 0; } catch (e) { }
 const evilFor = L => (L === 5 || L === 10) ? 1 : clamp(.2 + L * .08);
@@ -463,7 +467,7 @@ const unlocked = w => w.lvl <= S.level;
 
 function resetLevel() {
   const L = S.level;
-  en = []; pb = []; eb = []; parts = []; floats = []; picks = []; traps = []; decor = []; kills = 0; combo = 0; sup = Math.min(sup, 60);
+  en = []; pb = []; eb = []; parts = []; floats = []; picks = []; traps = []; decor = []; kills = 0; combo = 0; sup = Math.min(sup, 60); snow = 0; snowLeft = 2; snowReadyShown = false;
   plats = PLATS[L % 2];
   spawnT = 1.2; trapT = 4; superT = 0; beamHit = null;
   P = { x: 160, y: G, vx: 0, vy: 0, face: 1, ground: true, jumps: 0, hp: 5, inv: 1.5, cd: 0, atkT: 9, walk: 0, shield: 0, power: 0, speed: 0, aim: 0, lostT: 0 };
@@ -485,7 +489,7 @@ function burst(x, y, col, n = 14, sp = 260, kind = 'dot') {
 }
 
 // ------------------------------------------------------------ input
-const keys = {}, touch = { left: false, right: false, jump: false, atk: false, sup: false };
+const keys = {}, touch = { left: false, right: false, jump: false, atk: false, sup: false, snow: false };
 let prevJump = false, prevSup = false, ui = [];
 addEventListener('keydown', e => {
   initAudio(); keys[e.code] = true;
@@ -498,7 +502,7 @@ addEventListener('keydown', e => {
   else if (S.mode === 'pause' && (e.code === 'KeyP' || e.code === 'Escape')) S.mode = 'play';
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-const CTRL = { left: [95, 640, 60], right: [235, 640, 60], jump: [1035, 655, 56], atk: [1178, 610, 72], sup: [1100, 485, 46] };
+const CTRL = { left: [95, 640, 60], right: [235, 640, 60], jump: [1035, 655, 56], atk: [1178, 610, 72], sup: [1100, 485, 46], snow: [975, 540, 44] };
 const ptrs = new Map();
 function cpos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / SC, (e.clientY - r.top) / SC]; }
 function ctrlAt(x, y) { for (const k in CTRL) { const [cx, cy, r] = CTRL[k]; if ((x - cx) ** 2 + (y - cy) ** 2 < (r + 18) ** 2) return k; } return null; }
@@ -544,7 +548,7 @@ function nearestFront(range = 1000) {
 }
 function dmgMul() { return P.power > 0 ? 2 : 1; }
 function hurtEnemy(e, d, x, y) {
-  if (e.dead) return; d *= dmgMul(); sup = Math.min(100, sup + d * 1.6);
+  if (e.dead) return; d *= dmgMul(); sup = Math.min(100, sup + d * 1.6); if (snowLeft > 0) snow = Math.min(100, snow + d * .9);
   if (e === S.boss) { e.hp -= d; e.hit = Math.max(e.hit, d >= .5 ? .15 : .05); if (e.hp <= 0) bossDie(); return; }
   e.hp -= d; e.hit = Math.max(e.hit, d >= .5 ? .15 : .05); if (e.type === 'walker') e.kb = 160 * Math.sign(e.x - P.x || 1);
   if (e.hp <= 0) killEnemy(e);
@@ -604,6 +608,18 @@ function fire() {
   else if (S.wp === 'bomb') pb.push({ type: 'bomb', x: mx, y: my, vx: P.face * 520 + P.vx * .3, vy: -520 + dy * 200, r: 16, dmg: 0, life: 3, grav: 1500, hitset: new Set() });
   sfx(S.wp);
 }
+
+function flake(x, y, r, col) { ctx.save(); ctx.translate(x, y); ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, r * .18); ctx.lineCap = 'round'; for (let i = 0; i < 3; i++) { ctx.rotate(PI / 3); ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.moveTo(r * .6, 0); ctx.lineTo(r * .85, -r * .22); ctx.moveTo(r * .6, 0); ctx.lineTo(r * .85, r * .22); ctx.moveTo(-r * .6, 0); ctx.lineTo(-r * .85, -r * .22); ctx.moveTo(-r * .6, 0); ctx.lineTo(-r * .85, r * .22); ctx.stroke(); } ctx.restore(); }
+function ice(x, y, r, t) { const a = Math.min(1, t * 2); ctx.save(); ctx.globalAlpha = a; circ(x, y, r); ctx.fillStyle = 'rgba(170,225,255,.45)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(230,248,255,.95)'; ctx.stroke(); flake(x + r * .45, y - r * .45, r * .25, '#fff'); flake(x - r * .5, y + r * .3, r * .18, '#fff'); ctx.restore(); }
+function fireSnow() {
+  if (S.mode !== 'play' || snowLeft <= 0 || snow < 100) return;
+  snow = 0; snowLeft--; snowReadyShown = false;
+  const tg = nearestFront(); let th = 0; const [sx, sy] = shoulder();
+  if (tg) th = clamp(Math.atan2(tg.y - sy, Math.abs(tg.x - sx)), -.6, .35);
+  const mx = sx + P.face * 40, my = sy - 10;
+  for (let i = -2; i <= 2; i++) { const a = th + i * .16; pb.push({ type: 'snow', x: mx, y: my, vx: P.face * Math.cos(a) * 820, vy: Math.sin(a) * 820, r: 16, dmg: 4.5, life: 1.6, freeze: 2.8, hitset: new Set() }); }
+  sfx('snow'); S.shake = Math.max(S.shake, 6); burst(mx, my, '#fff', 16, 260, 'spark'); banner('SNOWBALLS!', 1);
+}
 function explode(x, y) {
   sfx('boom'); S.shake = Math.max(S.shake, 10); burst(x, y, null, 30, 450, 'spark'); burst(x, y, '#A66BE0', 12, 250);
   parts.push({ x, y, vx: 0, vy: 0, t: 0, life: .35, kind: 'ring', r: 150 });
@@ -658,6 +674,10 @@ function update(dt) {
   if (jumpH && !prevJump && P.jumps < 2) { P.vy = P.jumps ? -720 : -820; P.jumps++; P.ground = false; sfx('jump'); if (P.jumps === 2) burst(P.x, P.y, '#fff', 8, 150, 'spark'); }
   prevJump = jumpH;
   if (supH && !prevSup) doSuper(); prevSup = supH;
+  const snowH = keys.KeyF || keys.KeyC || touch.snow;
+  if (snowH && !prevSnow) fireSnow(); prevSnow = snowH;
+  if (snowLeft > 0 && snow < 100) snow = Math.min(100, snow + dt * 4.2);
+  if (snowLeft > 0 && snow >= 100 && !snowReadyShown) { snowReadyShown = true; sfx('snowready'); addFloat(touchUI ? 'Snowballs READY!' : 'Snowballs READY! Press F', W / 2, 250, '#BFE9FF', 40); }
   const oy = P.y; P.vy += 2300 * dt; P.x += P.vx * dt; P.y += P.vy * dt; P.x = clamp(P.x, 30, W - 30);
   P.ground = false;
   if (P.y >= G) { P.y = G; P.vy = 0; P.ground = true; P.jumps = 0; }
@@ -693,7 +713,7 @@ function update(dt) {
       if (b.hitset.has(tg.e)) continue;
       if (Math.hypot(tg.x - b.x, tg.y - b.y) < tg.r + b.r) {
         if (b.type === 'bomb') { explode(b.x, b.y); b.life = 0; break; }
-        hurtEnemy(tg.e, b.dmg, b.x, b.y); b.hitset.add(tg.e); sfx('hit'); burst(b.x, b.y, b.col || '#FFE066', 6, 180, 'spark');
+        hurtEnemy(tg.e, b.dmg, b.x, b.y); b.hitset.add(tg.e); if (b.freeze && !tg.e.dead) { tg.e.frz = tg.boss ? 1.3 : b.freeze; sfx('freeze'); burst(b.x, b.y, '#BFE9FF', 12, 220, 'spark'); } sfx('hit'); burst(b.x, b.y, b.col || '#FFE066', 6, 180, 'spark');
         if (!b.pierce) { b.life = 0; break; }
       }
     }
@@ -712,6 +732,7 @@ function update(dt) {
   const fireInt = Math.max(1.3, 3.8 - .25 * L), lobT = Math.max(.65, 1.2 - .05 * L);
   for (const e of en) {
     if (e.dead) continue; e.hit = Math.max(0, e.hit - dt);
+    if (e.frz > 0) { e.frz -= dt; continue; }
     if (e.type === 'flower') {
       e.grow = Math.min(1, e.grow + dt / .6); const sc = e.size / 100;
       e.hx = e.x + Math.sin(T * 2.2 + e.phase) * 13 * sc; e.hy = G - 110 * sc * eob(e.grow);
@@ -736,12 +757,12 @@ function update(dt) {
   // ---- boss
   const b = S.boss;
   if (b) {
-    b.hit = Math.max(0, b.hit - dt);
+    b.hit = Math.max(0, b.hit - dt); b.frz = Math.max(0, (b.frz || 0) - dt);
     if (!b.dead) {
       if (b.grow < 1) { b.grow = Math.min(1, b.grow + dt / 2.2); S.shake = Math.max(S.shake, 5); if (b.grow >= 1 && !b.roared) { b.roared = true; sfx('roar'); S.shake = 14; banner(L === 10 ? 'THE EVIL FLOWER QUEEN!!' : 'THE GIANT EVIL FLOWER!!', 1.8); } }
       else {
         b.arms = Math.min(1, b.arms + dt * 2);
-        const rage = b.hp < b.max * .5; b.atk -= dt * (rage ? 1.5 : 1);
+        const rage = b.hp < b.max * .5; b.atk -= (b.frz > 0 ? 0 : dt) * (rage ? 1.5 : 1);
         if (b.atk <= 0) {
           b.atk = L === 10 ? 2.1 : 2.6; const [hx2, hy2] = bossHead(); const opts = ['fan', 'vines', 'summon']; if (L === 10) opts.push('rain', 'fan');
           const a = pick(opts);
@@ -750,7 +771,7 @@ function update(dt) {
           else if (a === 'summon') { for (let i = 0; i < 2; i++) en.push({ type: 'walker', x: b.x - 80 - i * 40, y: G, s: 1, face: -1, ph: 0, hp: 2 + .5 * L, sp: 120 + 12 * L, hit: 0, kb: 0, hop: rnd(.5, 2), vy: -400 }); }
           else if (a === 'rain') { for (let i = 0; i < 3; i++) en.push({ type: 'flyer', x: b.x - 100, y: 200 + i * 60, by: 220 + i * 50, ph: i, hp: 1.5 + .4 * L, sp: 100, hit: 0, state: 'float', dt: rnd(.5, 1.5), vx: 0, vy: 0 }); }
         }
-        if (P.x > b.x - 95) hurtPlayer(b.x + 200);
+        if (P.x > b.x - 95 && !(b.frz > 0)) hurtPlayer(b.x + 200);
       }
     } else {
       b.deadT += dt / Math.max(slow, .35);
@@ -832,6 +853,7 @@ function drawProj() {
     else if (b.type === 'bubble') { circ(b.x, b.y, b.r); ctx.fillStyle = 'rgba(180,235,255,.35)'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.stroke(); circ(b.x - b.r * .35, b.y - b.r * .35, b.r * .22); ctx.fillStyle = '#fff'; ctx.fill(); }
     else if (b.type === 'heart') { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx)); ctx.beginPath(); ctx.moveTo(-50, 0); ctx.lineTo(0, 0); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,111,168,.5)'; ctx.stroke(); ctx.rotate(-PI / 2); heartP(0, 6, 16); fo('#FF2E7E', 3); ctx.restore(); }
     else if (b.type === 'star') { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.spin); circ(0, 0, 22); ctx.fillStyle = 'rgba(255,224,102,.3)'; ctx.fill(); starP(0, 0, 16); fo('#FFD23F', 2.5); ctx.restore(); }
+    else if (b.type === 'snow') { circ(b.x - b.vx * .03, b.y - b.vy * .03, b.r * .8); ctx.fillStyle = 'rgba(191,233,255,.35)'; ctx.fill(); circ(b.x, b.y, b.r); fo('#FFFFFF', 3); circ(b.x - 5, b.y - 5, 4); ctx.fillStyle = '#DFF4FF'; ctx.fill(); flake(b.x + 3, b.y + 3, 6, '#7FC8F0'); }
     else if (b.type === 'bomb') { circ(b.x, b.y, 16); fo('#A66BE0', 3); sparkle(b.x + 10, b.y - 16, 9 + 3 * Math.sin(T * 30), '#FFD23F'); }
   }
   if (beamHit && S.mode === 'play') {
@@ -868,10 +890,12 @@ function drawWorld() {
   }
   for (const e of en) { if (e.type === 'flower') flower(e.x, G + 2, e.size, e.grow, T, 1, e.hit / .15, e.phase, null, Math.sign(P.x - e.x)); }
   for (const e of en) if (e.type === 'walker') walkerDraw(e);
+  for (const e of en) if (e.frz > 0 && e.type !== 'flyer') { const c = enemyCircles(e)[0]; if (c) ice(c[0], c[1], c[2] * 1.25, e.frz); }
+  if (b && b.frz > 0 && !b.dead) { const [x, y, r] = bossHead(); ice(x, y, r * 1.3, b.frz); }
   for (const p of picks) drawPick(p);
   for (const tr of traps) if (tr.t >= tr.warn) trapDraw(tr);
   drawPlayer();
-  for (const e of en) if (e.type === 'flyer') flyerDraw(e);
+  for (const e of en) if (e.type === 'flyer') { flyerDraw(e); if (e.frz > 0) ice(e.x, e.y, 44, e.frz); }
   drawProj();
   for (const p of parts) {
     const a = 1 - p.t / p.life;
@@ -926,15 +950,24 @@ function drawHUD() {
     if (ok) btn(x - 30, wy - 30, 60, 60, () => selectWeapon(w.id));
   });
   const cw = WEAP.find(w => w.id === S.wp); txt(cw.name, W / 2, wy + 48, 24, cw.col, '#2a0a3a', 5);
-  if (P.power > 0) txt(`Power x2 ${Math.ceil(P.power)}`, 170, 120, 20, '#FF8FC7', '#2a0a3a', 4);
-  if (P.shield > 0) txt(`Shield ${Math.ceil(P.shield)}`, 170, P.power > 0 ? 146 : 120, 20, '#7FD8FF', '#2a0a3a', 4);
-  if (P.speed > 0) txt(`Speed ${Math.ceil(P.speed)}`, 290, 120, 20, '#4CD964', '#2a0a3a', 4);
+  { const ready = snow >= 100 && snowLeft > 0, y0 = 106;
+    rr(14, y0, 318, 44, 18); ctx.fillStyle = ready ? `rgba(60,140,200,${.75 + .2 * Math.sin(T * 8)})` : 'rgba(40,14,60,.7)'; ctx.fill();
+    flake(40, y0 + 22, 14, '#fff');
+    rr(64, y0 + 14, 170, 16, 8); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill();
+    if (snowLeft > 0 && snow > 2) { rr(64, y0 + 14, 170 * snow / 100, 16, 8); ctx.fillStyle = ready ? '#fff' : '#7FC8F0'; ctx.fill(); }
+    txt(snowLeft <= 0 ? 'used up' : ready ? (touchUI ? 'READY!' : 'READY! (F)') : 'Snowballs', 149, y0 + 23, 15, ready ? '#2a6aa0' : '#fff', ready ? '#fff' : '#2a0a3a', 4);
+    for (let i = 0; i < 2; i++) { circ(262 + i * 30, y0 + 22, 11); ctx.fillStyle = i < snowLeft ? '#fff' : 'rgba(255,255,255,.2)'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#7FC8F0'; ctx.stroke(); }
+  }
+  if (P.power > 0) txt(`Power x2 ${Math.ceil(P.power)}`, 170, 170, 20, '#FF8FC7', '#2a0a3a', 4);
+  if (P.shield > 0) txt(`Shield ${Math.ceil(P.shield)}`, 170, P.power > 0 ? 196 : 170, 20, '#7FD8FF', '#2a0a3a', 4);
+  if (P.speed > 0) txt(`Speed ${Math.ceil(P.speed)}`, 290, 170, 20, '#4CD964', '#2a0a3a', 4);
   if (touchUI) drawControls();
 }
 function drawControls() {
-  const lab = { left: '◀', right: '▶', jump: 'Jump', atk: 'Hit!', sup: 'Power' };
+  const lab = { left: '◀', right: '▶', jump: 'Jump', atk: 'Hit!', sup: 'Power', snow: '' };
   for (const k in CTRL) {
     const [x, y, r] = CTRL[k], on = touch[k];
+    if (k === 'snow') { const rd = snow >= 100 && snowLeft > 0; circ(x, y, r); ctx.fillStyle = rd ? `rgba(120,200,255,${.75 + .2 * Math.sin(T * 8)})` : 'rgba(40,14,60,.45)'; ctx.fill(); if (snowLeft > 0) { ctx.beginPath(); ctx.arc(x, y, r + 5, -PI / 2, -PI / 2 + TAU * snow / 100); ctx.lineWidth = 6; ctx.strokeStyle = '#BFE9FF'; ctx.stroke(); } flake(x, y - 4, 16, snowLeft > 0 ? '#fff' : 'rgba(255,255,255,.3)'); txt('x' + snowLeft, x, y + 22, 16, '#fff', '#2a0a3a', 4); continue; }
     if (k === 'sup') { circ(x, y, r); ctx.fillStyle = sup >= 100 ? `hsla(${T * 300 % 360},90%,65%,.85)` : 'rgba(40,14,60,.45)'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, r + 5, -PI / 2, -PI / 2 + TAU * sup / 100); ctx.lineWidth = 6; ctx.strokeStyle = '#FF8FC7'; ctx.stroke(); }
     else { circ(x, y, r); ctx.fillStyle = on ? 'rgba(255,143,199,.7)' : 'rgba(255,255,255,.28)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.stroke(); }
     txt(lab[k], x, y, k === 'atk' ? 34 : k === 'left' || k === 'right' ? 38 : 26, '#fff', '#4a1060', 5);
@@ -988,7 +1021,8 @@ function drawIntro() {
   txt(LDESC[L], W / 2, 405, 30, '#33213a', '#fff', 6);
   const nw = WEAP.filter(w => w.lvl === L);
   if (nw.length && L > 1) { const w = nw[0]; weaponIcon(w, W / 2 + 230, 462, .34); txt(`New weapon: ${w.name}!`, W / 2 - 10, 458, 30, w.col, '#33213a', 7); txt(w.desc, W / 2 - 10, 490, 20, '#5a3a6a', '#fff', 4); }
-  else if (L === 1) txt('Switch weapons any time with the buttons at the top', W / 2, 465, 22, '#5a3a6a', '#fff', 4);
+  else if (L === 1) txt('Switch weapons any time with the buttons at the top', W / 2, 455, 22, '#5a3a6a', '#fff', 4);
+  if (!(nw.length && L > 1)) txt('Snowball Blast: fill the snow bar, 2 per level!', W / 2, 490, 22, '#2a6aa0', '#fff', 4);
   bigBtn("Let's go!", W / 2 - 120, 520, 240, 70, beginPlay, '#FF4F9A', true);
 }
 function drawTurn() {
