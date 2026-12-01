@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Malak &amp; Judy vs. the Evil Flowers</title>
+<title>Brave Family</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Malak &amp; Judy">
+<meta name="apple-mobile-web-app-title" content="Brave Family">
 <meta name="theme-color" content="#1d0f2e">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -100,7 +100,7 @@ function starP(x, y, r, n = 5, ir = .45) {
 }
 function txt(s, x, y, size, fill = '#fff', stroke = '#5a1e78', lw = 0, align = 'center', a = 1) {
   if (a <= 0) return;
-  ctx.globalAlpha = a; ctx.font = `${size}px 'Lilita One', 'Arial Rounded MT Bold', Arial, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+  ctx.globalAlpha = a; const _ar = /[\u0600-\u06FF]/.test(s); ctx.font = _ar ? `bold ${Math.round(size * .92)}px 'Geeza Pro','Noto Naskh Arabic',Tahoma,Arial,sans-serif` : `${size}px 'Lilita One', 'Arial Rounded MT Bold', Arial, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.direction = _ar && align === 'center' ? 'rtl' : 'ltr';
   if (lw === 0) lw = Math.max(4, size * .14);
   ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.strokeText(s, x, y + size * .06);
   ctx.fillStyle = fill; ctx.fillText(s, x, y + size * .06); ctx.globalAlpha = 1;
@@ -202,7 +202,7 @@ function girl(who, x, y, o = {}) {
   ctx.save(); ctx.translate(x, y - (o.jump || 0)); if (o.rot) ctx.rotate(o.rot);
   ctx.scale(k * face, k * (1 - .18 * (o.squat || 0))); ctx.translate(0, bob);
   blob(P.hb, P.hair); ctx.lineWidth = 2.5; ctx.strokeStyle = P.hl;
-  for (let i = 1; i < 6; i++) { const [cx, cy, r] = P.hb[i]; ctx.beginPath(); ctx.arc(cx, cy, r * .6, PI * .6, PI * 1.2); ctx.stroke(); }
+  for (let i = 1; i < Math.min(6, P.hb.length); i++) { const [cx, cy, r] = P.hb[i]; ctx.beginPath(); ctx.arc(cx, cy, r * .6, PI * .6, PI * 1.2); ctx.stroke(); }
   arm(P, -24, -126, o.barm ?? (-.12 - sw * .7));
   leg(P, -12, -88, sw * .55); leg(P, 12, -88, -sw * .55);
   rr(-30, -98, 60, 18, 6); fo(P.pants); ctx.fillStyle = P.skin; ctx.fillRect(-9, -142, 18, 14);
@@ -214,7 +214,7 @@ function girl(who, x, y, o = {}) {
   ctx.bezierCurveTo(-14, -238, -48, -226, -66.6, -205); ctx.closePath(); fo(P.hair);
   ctx.beginPath(); ctx.moveTo(5, -263); ctx.lineTo(3, -236); ctx.lineWidth = 3; ctx.strokeStyle = P.hl; ctx.stroke();
   if (P.buns.length) { ctx.fillStyle = '#A66BE0'; for (const [bx, by, br] of P.buns) { rr(bx - 8, by + br - 6, 16, 7, 3); ctx.fill(); } }
-  else { circ(-64, -170, 13); fo(P.hair); circ(-62, -150, 11); fo(P.hair); }
+  else if (!P.boy) { circ(-64, -170, 13); fo(P.hair); circ(-62, -150, 11); fo(P.hair); }
   faceDraw(P, o.expr || 'smile', blink, o.look || 0);
   arm(P, 26, -126, o.arm ?? .2, o.weapon, o.glow || 0, o.recoil || 0);
   ctx.restore();
@@ -1105,9 +1105,9 @@ function ambush(dt, L, alive, need) {
 function drawMap() {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3A1E5A'); g.addColorStop(1, '#7B2FBE'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 40; i++) { circ((i * 197) % W, (i * 83) % H, 1.6); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill(); }
-  txt('Choose a level', W / 2, 40, 46, '#fff', '#FF4F9A', 10);
-  portrait(S.cur, 70, 52, 30); txt(`${GIRLS[S.cur].name}'s turn`, 112, 52, 26, '#FFE066', '#2a0a3a', 5, 'left');
-  bigBtn('Switch', 300, 28, 130, 48, () => { S.cur = other(S.cur); sfx('pickup'); }, '#7B2FBE');
+  txt(tr('Choose a level', 'اختاروا مستوى'), W / 2, 40, 46, '#fff', '#FF4F9A', 10);
+  portrait(S.cur, 70, 52, 30); txt(tr(`${GIRLS[S.cur].name}'s turn`, `دور ${nm(S.cur)}`), 112, 52, 26, '#FFE066', '#2a0a3a', 5, 'left');
+  bigBtn(tr('Switch', 'بدّلي'), 300, 28, 130, 48, () => { S.cur = other(S.cur); sfx('pickup'); }, '#7B2FBE');
   bigBtn('Menu', W - 150, 28, 120, 48, () => { S.mode = 'menu'; }, '#5a6a7a');
   const pages = 3; if (S.mapPage == null) S.mapPage = Math.floor(wIdx() / 3);
   const pg = clamp(S.mapPage, 0, pages - 1);
@@ -1166,7 +1166,7 @@ function cageDraw(x, y, t) {
   else { for (let i = -2; i <= 2; i++) { rr(i * 30 - 6, -h2, 12, h2, 6); ctx.fillStyle = '#fff'; ctx.fill(); ctx.save(); rr(i * 30 - 6, -h2, 12, h2, 6); ctx.clip(); ctx.strokeStyle = wi === 2 ? '#E53935' : WORLDS[wi].col; ctx.lineWidth = 5; for (let yy = -h2; yy < 0; yy += 16) { ctx.beginPath(); ctx.moveTo(i * 30 - 8, yy); ctx.lineTo(i * 30 + 8, yy + 10); ctx.stroke(); } ctx.restore(); } }
   rr(-w2 / 2 - 10, -h2 - 16, w2 + 20, 18, 8); fo(wi === 1 ? '#8D6E63' : wi === 2 ? '#FF6FB5' : '#5D4037'); rr(-w2 / 2 - 10, -4, w2 + 20, 16, 8); fo(wi === 1 ? '#8D6E63' : wi === 2 ? '#FF6FB5' : '#5D4037');
   ctx.restore();
-  if (Math.sin(t * 1.3) > .2) bubbleSay(pick2(['Help me, girls!', 'You can do it!', 'Go Malak! Go Judy!'], Math.floor(t / 5)), x + 120, y - 200, 1);
+  if (Math.sin(t * 1.3) > .2) bubbleSay(pick2(LANG === 'ar' ? ['الحقوني يا ولاد!', 'انتوا تقدروا!', `يلا يا ${GIRLS.malak.name}! يلا يا ${GIRLS.judy.name}!`] : ['Help me, kids!', 'You can do it!', `Go ${GIRLS.malak.name}! Go ${GIRLS.judy.name}!`], Math.floor(t / 5)), x + 120, y - 200, 1);
 }
 function pick2(a, i) { return a[((i % a.length) + a.length) % a.length]; }
 function startHug() { S.mode = 'hug'; modeT = 0; sfx('win'); cheer(['malak', 'judy']); try { const ss = window.speechSynthesis; if (ss && !muted) { const u = new SpeechSynthesisUtterance('Baba! We saved you! We love you, Baba!'); u.lang = 'en-US'; u.pitch = 1.4; u.rate = 1.05; ss.speak(u); } } catch (e) { } }
@@ -1181,7 +1181,7 @@ function drawHug() {
   girl('judy', jx, G - bob, { s: .9, face: 1, walk: t * 14, amp: p < 1 ? 1 : 0, arm: lerp(.2, 2.7, hugK), barm: lerp(-.1, -1.2, hugK), expr: 'happy' });
   girl('malak', mx, G - bob, { s: .9, face: -1, walk: t * 14 + 1, amp: p < 1 ? 1 : 0, arm: lerp(.2, 2.7, hugK), barm: lerp(-.1, -1.2, hugK), expr: 'happy' });
   if (hugK > .5) for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + T * 2; sparkle(dx + Math.cos(an) * 230, G - 200 + Math.sin(an) * 140, 16, pick(['#fff', '#FFD23F', '#FF8FC7']), .9); }
-  txt('BABA IS FREE!', W / 2, 92, 72, '#FFE066', '#C0123C', 12, 'center', clamp(t * 2));
+  txt(tr('BABA IS FREE!', 'بابا اتحرر!'), W / 2, 92, 72, '#FFE066', '#C0123C', 12, 'center', clamp(t * 2));
   txt('We love you, Baba!', W / 2, 168, 40, '#fff', '#FF4F9A', 8, 'center', clamp(t * 2 - 2));
 }
 
@@ -1772,7 +1772,7 @@ function drawHUD() {
   for (let i = 0; i < 5; i++) heartIcon(200 + i * 26, 38, 11, i < P.hp);
   rr(110, 66, 206, 16, 8); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill();
   rr(110, 66, 206 * sup / 100, 16, 8); ctx.fillStyle = sup >= 100 ? `hsl(${T * 300 % 360},90%,65%)` : '#FF8FC7'; if (sup > 2) ctx.fill();
-  txt(sup >= 100 ? 'Sister Power READY!' : 'Sister Power', 213, 75, 15, '#fff', '#4a1060', 4);
+  txt(sup >= 100 ? tr('Family Power READY!', 'قوة العيلة جاهزة!') : tr('Family Power', 'قوة العيلة'), 213, 75, 15, '#fff', '#4a1060', 4);
   txt(`Level ${L}`, W / 2, 30, 34, '#fff', '#5a1e78', 7);
   rr(W / 2 - 160, 54, 320, 18, 9); ctx.fillStyle = 'rgba(40,14,60,.6)'; ctx.fill();
   if (S.boss) { const p = clamp(S.boss.hp / S.boss.max); rr(W / 2 - 157, 57, 314 * p, 12, 6); ctx.fillStyle = '#C0123C'; if (p > 0) ctx.fill(); txt(S.boss.look ? BOSSNAME[S.boss.look][loc() === 10 ? 1 : 0] : 'Boss', W / 2, 88, 18, '#FFD6EA', '#4a1060', 4); }
@@ -1840,17 +1840,17 @@ function drawMenu() {
   girl('judy', 330, G, { s: 1.05, face: 1, arm: 1.75, weapon: 'ball', expr: 'determined' });
   girl('malak', 950, G, { s: 1.05, face: -1, arm: 2.75, weapon: 'sword', glow: .7 + .3 * Math.sin(T * 5), expr: 'determined' });
   const bob = Math.sin(T * 2.5) * 5;
-  txt('Malak & Judy', W / 2, 105 + bob, 116, '#FF4F9A', '#fff', 14);
-  txt('vs. the Evil Flowers', W / 2, 205 + bob * .6, 60, '#7B2FBE', '#fff', 10);
+  txt('Brave Family', W / 2, 105 + bob, 116, '#FF4F9A', '#fff', 14);
+  txt(tr(`${GIRLS.malak.name} & ${GIRLS.judy.name} save Baba!`, `${GIRLS.malak.name} و${GIRLS.judy.name} بينقذوا بابا!`), W / 2, 205 + bob * .6, 56, '#7B2FBE', '#fff', 10);
   [[330, 80], [950, 70], [300, 210], [990, 220]].forEach(([x, y], i) => { const a = .5 + .5 * Math.sin(T * 4 + i * 1.7); sparkle(x, y, 18 * a + 4, '#FFE066', a); });
-  bigBtn('Play!', W / 2 - 150, 268, 300, 76, () => { S.mode = 'pick'; modeT = 0; sfx('pickup'); }, '#FF4F9A', true);
-  txt(`Levels finished: ${done} / 80`, W / 2, 365, 24, '#fff', '#5a1e78', 5);
+  bigBtn(tr('Play!', 'يلا نلعب!'), W / 2 - 150, 268, 300, 76, () => { S.mode = 'pick'; modeT = 0; sfx('pickup'); }, '#FF4F9A', true);
+  txt(tr(`Levels finished: ${done} / 80`, `خلصتوا ${done} مستوى من 80`), W / 2, 365, 24, '#fff', '#5a1e78', 5);
   txt(touchUI ? 'Use the buttons on the screen' : 'Arrows: move  •  Space: jump  •  X or J: attack  •  S: Sister Power  •  1-7: weapons', W / 2, 700, 20, '#fff', '#2a4a1a', 5);
 }
 function drawChoose() {
   bg(.15); dim(.25);
-  txt('Who goes first?', W / 2, 80, 64, '#fff', '#FF4F9A', 12);
-  txt('Lose 1 or 2 times: sister continues the same level. 3 times: back to the level map!', W / 2, 140, 26, '#FFE066', '#5a1e78', 6);
+  txt(tr('Who goes first?', 'مين يبدأ الأول؟'), W / 2, 80, 64, '#fff', '#FF4F9A', 12);
+  txt(tr('Lose 1 or 2 times: the other player continues the same level. 3 times: back to the level map!', 'لو خسرت مرة أو مرتين: التاني يكمّل نفس المستوى. ٣ مرات: نرجع للخريطة!'), W / 2, 140, 26, '#FFE066', '#5a1e78', 6);
   [['malak', 400], ['judy', 880]].forEach(([w, x]) => {
     const hov = 1 + .02 * Math.sin(T * 4 + x);
     ctx.save(); ctx.translate(x, 420); ctx.scale(hov, hov);
@@ -1874,17 +1874,17 @@ function drawIntro() {
   else if (loc() === 1) { const ws = WSET(); txt(L === 1 ? 'Switch weapons any time with the buttons at the top' : `New world, new weapons: ${ws[0].name} & ${ws[1].name}!`, W / 2, 455, 22, '#5a3a6a', '#fff', 4); }
   if (!(nw.length && loc() > 1)) txt(`${WORLDS[wIdx()].sname}: fill the bar, 2 per level!`, W / 2, 490, 22, '#2a6aa0', '#fff', 4);
   bigBtn('Map', W / 2 - 340, 528, 120, 56, () => { S.mode = 'map'; modeT = 0; }, '#7B2FBE');
-  bigBtn("Let's go!", W / 2 - 120, 520, 240, 70, beginPlay, '#FF4F9A', true);
+  bigBtn(tr("Let's go!", 'يلا بينا!'), W / 2 - 120, 520, 240, 70, beginPlay, '#FF4F9A', true);
 }
 function drawTurn() {
   drawWorld(); dim(.5); panel(W / 2 - 380, 130, 760, 460);
   const m = turnMsg, n = GIRLS[m.next].name, l = GIRLS[m.lost].name;
-  txt(m.restart ? `${l} lost 3 times!` : `${l} lost! (${m.deaths} of 3)`, W / 2, 195, 50, '#C0123C', '#fff', 10);
+  txt(m.restart ? tr(`${l} lost 3 times!`, `${nm(m.lost)} ${gv(m.lost, 'خسرت', 'خسر')} ٣ مرات!`) : tr(`${l} lost! (${m.deaths} of 3)`, `${nm(m.lost)} ${gv(m.lost, 'خسرت', 'خسر')}! (${m.deaths} من ٣)`), W / 2, 195, 50, '#C0123C', '#fff', 10);
   girl(m.lost, W / 2 - 170, 492, { s: .6, face: 1, expr: 'sad' });
   girl(m.next, W / 2 + 170, 492 - Math.abs(Math.sin(T * 5)) * 18, { s: .6, face: -1, arm: 2.7, weapon: m.next === 'malak' ? 'sword' : 'ball', glow: 1, expr: 'determined' });
-  txt(m.restart ? 'Back to the level map!' : `Now it's ${n}'s turn!`, W / 2, 262, 38, '#7B2FBE', '#fff', 8);
-  txt(m.restart ? `Finished levels stay bright. ${n}'s turn!` : `Same level: Level ${S.level}`, W / 2, 310, 28, '#FF4F9A', '#fff', 6);
-  bigBtn(m.restart ? 'Level map' : `Go ${n}!`, W / 2 - 140, 510, 280, 66, () => { S.cur = m.next; if (m.restart) { sup = 0; S.mode = 'map'; modeT = 0; } else { resetLevel(); beginPlay(); } }, '#FF4F9A', true);
+  txt(m.restart ? tr('Back to the level map!', 'نرجع لخريطة المستويات!') : tr(`Now it's ${n}'s turn!`, `دلوقتي دور ${nm(m.next)}!`), W / 2, 262, 38, '#7B2FBE', '#fff', 8);
+  txt(m.restart ? tr(`Finished levels stay bright. ${n}'s turn!`, `المستويات اللي خلصت فاضلة منورة. دور ${nm(m.next)}!`) : tr(`Same level: Level ${S.level}`, `نفس المستوى: ${S.level}`), W / 2, 310, 28, '#FF4F9A', '#fff', 6);
+  bigBtn(m.restart ? tr('Level map', 'الخريطة') : tr(`Go ${n}!`, `يلا يا ${nm(m.next)}!`), W / 2 - 140, 510, 280, 66, () => { S.cur = m.next; if (m.restart) { sup = 0; S.mode = 'map'; modeT = 0; } else { resetLevel(); beginPlay(); } }, '#FF4F9A', true);
 }
 function drawEnd(win) {
   if (win) { bg(0); for (let i = 0; i < 3; i++) if (Math.random() < .3) parts.push({ x: rnd(0, W), y: -20, vx: rnd(-40, 40), vy: rnd(100, 200), t: 0, life: 4, col: pick(BALLC.concat(['#FF8FC7'])), kind: Math.random() < .3 ? 'heart' : 'dot', r: rnd(4, 8) }); }
@@ -1923,7 +1923,7 @@ function crowd(t, names) {
       const nm = names[Math.floor(c.x / 400) % names.length], sy = y - 150 + Math.sin(t * 9 + c.ph) * 6;
       thick([[x, sy + 30], [x, y - 80]], 5, '#8D6E63');
       rr(x - 62, sy - 26, 124, 56, 10); fo('#fff', 3);
-      txt(`GO ${nm.toUpperCase()}!`, x, sy + 2, 22, '#FF4F9A', '#fff', 1);
+      txt(tr(`GO ${nm.toUpperCase()}!`, `يلا ${nm}!`), x, sy + 2, 22, '#FF4F9A', '#fff', 1);
     }
   }
 }
@@ -1948,7 +1948,7 @@ function nextAfterClear() {
   else { S.level++; saveBest(); goIntro(); }
 }
 function drawClear() {
-  const a = clamp(modeT * 2.5), who = S.cur, nm = GIRLS[who].name;
+  const a = clamp(modeT * 2.5), who = S.cur, nm = tr(GIRLS[who].name, GIRLS[who].name);
   dim(.4 * a);
   if (Math.random() < .6) parts.push({ x: rnd(0, W), y: -20, vx: rnd(-40, 40), vy: rnd(120, 220), t: 0, life: 3.5, col: pick(BALLC.concat(['#FF8FC7'])), kind: Math.random() < .35 ? 'heart' : 'dot', r: rnd(4, 8) });
   if (modeT > .15) {
@@ -1956,19 +1956,19 @@ function drawClear() {
     realGirl(who, W / 2, 600, 1.1, T, 1);
   }
   crowd(T, [nm]);
-  txt(S.boss ? 'BOSS DEFEATED!!' : 'LEVEL COMPLETE!', W / 2, 185, 66, '#FFE066', '#7B2FBE', 12, 'center', a);
+  txt(S.boss ? tr('BOSS DEFEATED!!', 'هزمنا الوحش!!') : tr('LEVEL COMPLETE!', 'المستوى خلص!'), W / 2, 185, 66, '#FFE066', '#7B2FBE', 12, 'center', a);
   const pz = 1 + .08 * Math.sin(T * 10);
-  ctx.save(); ctx.translate(215, 330); ctx.scale(pz, pz); txt(`GO ${nm.toUpperCase()}!`, 0, 0, 54, '#fff', '#FF4F9A', 10, 'center', a); ctx.restore();
-  ctx.save(); ctx.translate(1065, 300); ctx.scale(2 - pz, 2 - pz); txt(`YAY ${nm.toUpperCase()}!`, 0, 0, 54, '#fff', '#2F62BE', 10, 'center', a); ctx.restore();
-  txt(`Heart bonus +${lastClearBonus}`, 215, 400, 30, '#FFE066', '#5a1e78', 6, 'center', clamp(modeT * 2 - 1));
-  if (modeT > 1.8) bigBtn(S.level === 80 ? 'Finish!' : 'Next level', W - 330, 380, 260, 66, nextAfterClear, '#FF4F9A', true);
+  ctx.save(); ctx.translate(215, 330); ctx.scale(pz, pz); txt(tr(`GO ${nm.toUpperCase()}!`, `يلا ${nm}!`), 0, 0, 54, '#fff', '#FF4F9A', 10, 'center', a); ctx.restore();
+  ctx.save(); ctx.translate(1065, 300); ctx.scale(2 - pz, 2 - pz); txt(tr(`YAY ${nm.toUpperCase()}!`, `برافو ${nm}!`), 0, 0, 54, '#fff', '#2F62BE', 10, 'center', a); ctx.restore();
+  txt(tr(`Heart bonus +${lastClearBonus}`, `مكافأة القلوب +${lastClearBonus}`), 215, 400, 30, '#FFE066', '#5a1e78', 6, 'center', clamp(modeT * 2 - 1));
+  if (modeT > 1.8) bigBtn(S.level === 80 ? tr('Finish!', 'النهاية!') : tr('Next level', 'المستوى اللي بعده'), W - 330, 380, 260, 66, nextAfterClear, '#FF4F9A', true);
 }
 function drawPause() {
   drawWorld(); drawHUD(); ui = []; dim(.55); panel(W / 2 - 260, 160, 520, 400);
-  txt('Paused', W / 2, 225, 60, '#FF4F9A', '#fff', 10);
-  bigBtn('Resume', W / 2 - 150, 290, 300, 66, () => { S.mode = 'play'; }, '#FF4F9A', true);
-  bigBtn(muted ? 'Sound on' : 'Sound off', W / 2 - 150, 375, 300, 60, toggleMute, '#7B2FBE');
-  bigBtn('Level map', W / 2 - 150, 455, 300, 60, () => { S.mode = 'map'; modeT = 0; }, '#5a6a7a');
+  txt(tr('Paused', 'استراحة'), W / 2, 225, 60, '#FF4F9A', '#fff', 10);
+  bigBtn(tr('Resume', 'كمّلوا'), W / 2 - 150, 290, 300, 66, () => { S.mode = 'play'; }, '#FF4F9A', true);
+  bigBtn(muted ? tr('Sound on', 'شغّل الصوت') : tr('Sound off', 'اقفل الصوت'), W / 2 - 150, 375, 300, 60, toggleMute, '#7B2FBE');
+  bigBtn(tr('Level map', 'الخريطة'), W / 2 - 150, 455, 300, 60, () => { S.mode = 'map'; modeT = 0; }, '#5a6a7a');
 }
 function render() {
   ctx.setTransform(SC * DPR, 0, 0, SC * DPR, 0, 0);
@@ -1993,7 +1993,7 @@ function render() {
     ctx.restore(); ctx.save();
     drawHUD();
     if (S.bannerT > 0) { const p = 1.8 - S.bannerT; txt(S.banner, W / 2, 300, 72, '#FFE066', '#C0123C', 12, 'center', Math.min(1, S.bannerT * 2)); }
-    if (m === 'lost') { dim(clamp(modeT / 2) * .4); txt('Oh no!', W / 2, 300, 90, '#FF4D6D', '#fff', 14, 'center', clamp(modeT * 2)); }
+    if (m === 'lost') { dim(clamp(modeT / 2) * .4); txt(tr('Oh no!', 'يا خسارة!'), W / 2, 300, 90, '#FF4D6D', '#fff', 14, 'center', clamp(modeT * 2)); }
     if (m === 'clear') drawClear();
   }
   ctx.restore();
@@ -2007,7 +2007,535 @@ function loop(now) {
 function boot() { resetLevel(); requestAnimationFrame(loop); }
 if (document.fonts && document.fonts.load) Promise.race([document.fonts.load("40px 'Lilita One'"), new Promise(r => setTimeout(r, 1500))]).then(boot, boot); else boot();
 
+
+
+
+
+
+
+// ============================================================ BRAVE FAMILY: language + voice lines
+let LANG = null; try { LANG = localStorage.getItem('bf_lang'); } catch (e) { }
+if (LANG !== 'ar' && LANG !== 'en') LANG = defLang();
+function nm(w) { return GIRLS[w].name; }
+function isBoy(w) { return !!(GIRLS[w] && GIRLS[w].boy); }
+function gv(w, fem, masc) { return isBoy(w) ? masc : fem; }
+function tr(en, ar) { return LANG === 'ar' ? ar : en; }
+function setLang(l) { LANG = l; try { localStorage.setItem('bf_lang', l); } catch (e) { } sfx('pickup'); }
+
+// {p} = the sister who is playing now, {o} = her sister (the one who talks)
+const VO = {
+  en: {
+    start: [
+      "Go {p}! I'm right here cheering for you!", "You've got this, {p}! Sisters never give up!", "{p}, I believe in you more than anything!",
+      "Let's show them what sisters can do, {p}!", "Ready, {p}? Together we are unstoppable!", "Baba would be so proud of you, {p}!",
+      "{p}, you're my hero. Go get them!", "Big hug first, then big battle! Go {p}!", "Remember, {p}, we're a team. Always!",
+      "{p}, you are brave, you are smart, you are my sister!", "This level is yours, {p}! I can feel it!", "Mama and Baba love us. Let's make them smile, {p}!",
+      "{p}! Shine like a superstar!", "I'll be watching every move, {p}. You're amazing!", "One team, one heart! Go {p}!",
+      "{p}, nothing is too hard when we're together!", "Let's be the bravest family in the whole world, {p}!", "I'm so lucky you're my sister, {p}. Now go!",
+      "Deep breath, {p}. You are a champion!", "Let's do it for the family, {p}!", "{p}, the monsters don't know how strong we are!",
+      "Hey {p}! Make me proud, and I'll make you proud too!", "Family power, activate! Go {p}!", "{p}, you make me braver just by being here!"
+    ],
+    boss: [
+      "Whoa, a giant boss! Don't worry {p}, I'm with you!", "{p}, he's big, but our love is bigger!", "That boss is scary, but you're braver, {p}!",
+      "Boss time! Show him the power of sisters, {p}!", "{p}, stay calm and keep hitting. You can do it!", "He doesn't stand a chance against you, {p}!",
+      "Big monster? Bigger heart! Go {p}!", "{p}, jump, dodge, and win! I believe in you!", "Let's free Baba! Go {p}, go!",
+      "I'm cheering so loud for you, {p}!", "That boss picked the wrong family, {p}!", "{p}, remember: we never leave anyone behind!"
+    ],
+    streak: [
+      "Wow {p}! You're on fire!", "Amazing, {p}! Teach me that move later!", "{p}, you're the best sister ever!",
+      "Look at you go, {p}! Unstoppable!", "Super combo! I'm so proud of you, {p}!", "{p}, you're faster than lightning!",
+      "Yes yes yes! That's my sister!", "The monsters are running away from you, {p}!", "{p}, you're a real superhero!",
+      "Incredible, {p}! Baba will cheer when he hears this!", "Keep going, {p}! You're doing perfect!", "Boom! {p} strikes again!",
+      "{p}, you make our family so proud!", "Wow! Was that magic, {p}?", "High five, {p}! Well, after this level!",
+      "Nobody plays like you, {p}!", "{p}, you're a legend!", "That was beautiful, {p}! Keep shining!"
+    ],
+    hurt: [
+      "Ouch! Are you okay {p}? Shake it off, you're strong!", "Don't worry {p}, everyone falls. Heroes get back up!", "I'm here, {p}! You can do it!",
+      "{p}, be careful! I care about you!", "That's okay {p}, try again! I believe in you!", "Shake it off, {p}! We never give up!",
+      "{p}, mistakes make us stronger!", "It's just a little bump, {p}. You're tough!", "Breathe, {p}. You've got this!",
+      "Watch out, {p}! Sending you a big virtual hug!", "{p}, keep going! I'm right behind you!", "Oops! Even superheroes slip, {p}!"
+    ],
+    lowhp: [
+      "{p}, only one heart left! Be extra careful!", "Careful {p}! Grab a heart if you see one!", "{p}, slow and smart now. You can do it!",
+      "Last heart, {p}! I'm holding my breath for you!", "{p}, stay safe! I need my sister!", "You can still win, {p}! Focus!"
+    ],
+    special: [
+      "Sister Power! Go {p}!", "Wow, {p}! That was spectacular!", "Super power time! Get them, {p}!",
+      "{p}, that's the power of family!", "Kaboom! Nice one, {p}!", "{p}, you used it at the perfect time!",
+      "That special move is pure magic, {p}!", "Sisters' power, full blast!", "Look at that, {p}! Amazing!"
+    ],
+    ambush: [
+      "Surprise attack! Stay close, {p}!", "Uh oh, more monsters! You can handle them, {p}!", "{p}, they're sneaking in! Watch out!",
+      "Here they come, {p}! Be brave!", "Funny monsters incoming! Show them, {p}!", "{p}, don't panic, just smash!",
+      "A whole gang! Let's go, {p}!", "{p}, they think they can scare us. Ha!"
+    ],
+    random: [
+      "{p}, I love you, sister!", "When we finish, let's hug Mama and Baba!", "{p}, playing with you is my favorite thing!",
+      "Sisters forever, {p}!", "{p}, you're kind, brave, and super cool!", "I'll always help you, {p}. Always!",
+      "Teamwork makes the dream work, {p}!", "{p}, you're doing great. Keep smiling!", "Our family is the bravest family!",
+      "{p}, thank you for being my sister!", "When you win, I win too, {p}!", "{p}, you make every level fun!",
+      "Let's share our snacks after this, {p}!", "{p}, you're my best friend!", "Baba is waiting for us, {p}. Let's hurry!",
+      "{p}, I'm learning so much from you!", "Mama says we're the best team. She's right!", "{p}, keep going, you're almost there!",
+      "We never fight, we only fight monsters!", "{p}, being kind is the biggest superpower!"
+    ],
+    turn: [
+      "It's okay! Your turn, {p}! I know you can finish it!", "{p}, I tried my best. Now you do it for both of us!", "Go {p}! Win this one for our team!",
+      "{p}, I'm passing you my power. Go!", "Your turn, sister! I'll cheer the loudest!", "{p}, you'll do even better. I believe in you!",
+      "Don't worry about me, {p}. Go save the day!", "{p}, we share the wins and we share the tries!", "Tag! You're it, {p}! Go go go!",
+      "{p}, I learned where the monsters hide. Be careful on the right!", "Let's do it together, {p}. You play, I cheer!", "Your turn, my hero {p}!"
+    ],
+    restart: [
+      "That's okay! We'll try again together, {p}!", "{p}, losing is just practice for winning!", "We're still the best team, {p}! Let's try again!",
+      "No sad faces! Sisters always try again!", "{p}, hug break, then we go again!", "Every hero starts over sometimes, {p}!"
+    ],
+    clear: [
+      "Yaaay {p}! You did it! I'm so proud of you!", "{p}! That was awesome! Sisters rule!", "We did it! We're smart, and we're the best!",
+      "Hooray! {p}, you're a superstar!", "{p}, you're amazing! Big hug!", "Level done! Family power wins again!",
+      "Woohoo! {p}, Baba will be so happy!", "{p}, you were so brave! I love you!", "We're getting closer to Baba! Great job, {p}!",
+      "{p}, high five! We make the best team!", "Victory! {p} is the champion!", "{p}, you did it! Next level, here we come!",
+      "That was beautiful, {p}! You never gave up!", "Yes! The bravest sisters strike again!", "Mama and Baba would cheer so loud for you, {p}!",
+      "{p}, you're unstoppable! Let's keep going!", "Another win for the Brave Family!", "I knew you could do it, {p}!"
+    ],
+    hug: [
+      "Baba! We saved you! We love you, Baba!", "Baba, we came together, because together we're strong!", "We did it, Baba! We're smart, and we're the best!",
+      "Baba, we missed you so much! Group hug!", "Nobody takes our Baba! We love you!", "Baba, we never gave up on you!",
+      "Family forever, Baba! We love you!", "Baba, my sister was so brave! And so was I!", "Baba is free! Best family in the world!"
+    ],
+    win: [
+      "We finished all the worlds! We're the Brave Family!", "We did it together! We're smart, and we're the best!", "Every world is saved! Sisters forever!",
+      "Thank you for being my sister! We're champions!"
+    ]
+  },
+  ar: {
+    start: [
+      "يلا يا {p}! أنا هنا بشجعك!", "انتي قدها يا {p}! الإخوات عمرهم ما يستسلموا!", "يا {p}، أنا واثقة فيكي أكتر من أي حاجة!",
+      "يلا نوريهم الإخوات بيعملوا إيه يا {p}!", "جاهزة يا {p}؟ مع بعض محدش يقدر علينا!", "بابا هيبقى فخور بيكي أوي يا {p}!",
+      "يا {p}، انتي بطلتي. يلا هاتيهم!", "حضن الأول، وبعدين المعركة! يلا يا {p}!", "افتكري يا {p}، احنا فريق واحد على طول!",
+      "يا {p}، انتي شجاعة وذكية، وأحلى أخت!", "المستوى ده بتاعك يا {p}! حاسة بكده!", "ماما وبابا بيحبونا. يلا نفرّحهم يا {p}!",
+      "يا {p}! انوري زي النجمة!", "أنا متابعة كل حركة يا {p}. انتي جامدة!", "فريق واحد وقلب واحد! يلا يا {p}!",
+      "يا {p}، مفيش حاجة صعبة واحنا مع بعض!", "يلا نبقى أشجع عيلة في الدنيا يا {p}!", "أنا محظوظة إنك أختي يا {p}. يلا بقى!",
+      "خدي نفس عميق يا {p}. انتي بطلة!", "يلا نعملها عشان العيلة يا {p}!", "يا {p}، الوحوش دي متعرفش احنا أقويا إزاي!",
+      "يا {p}! فرّحيني، وأنا كمان هفرّحك!", "قوة العيلة، اشتغلي! يلا يا {p}!", "يا {p}، وجودك بيخليني أشجع!"
+    ],
+    boss: [
+      "يا خبر! وحش ضخم! متخافيش يا {p}، أنا معاكي!", "يا {p}، هو كبير، بس حبنا أكبر!", "الوحش ده مخيف، بس انتي أشجع يا {p}!",
+      "وقت الوحش الكبير! وريه قوة الإخوات يا {p}!", "يا {p}، اهدي واضربي على طول. انتي تقدري!", "مالوش فرصة قدامك يا {p}!",
+      "وحش كبير؟ قلبنا أكبر! يلا يا {p}!", "يا {p}، نطي واتفادي واكسبي! أنا واثقة فيكي!", "يلا نحرر بابا! يلا يا {p}، يلا!",
+      "أنا بشجعك بأعلى صوت يا {p}!", "الوحش ده اختار العيلة الغلط يا {p}!", "يا {p}، افتكري: احنا عمرنا ما نسيب حد فينا!"
+    ],
+    streak: [
+      "واو يا {p}! انتي نار!", "تحفة يا {p}! علميني الحركة دي بعدين!", "يا {p}، انتي أحلى أخت في الدنيا!",
+      "بصي على نفسك يا {p}! محدش يوقفك!", "كومبو جامد! أنا فخورة بيكي يا {p}!", "يا {p}، انتي أسرع من البرق!",
+      "أيوه أيوه أيوه! دي أختي!", "الوحوش بتجري منك يا {p}!", "يا {p}، انتي سوبر هيرو بجد!",
+      "مش معقول يا {p}! بابا هيسقف لما يعرف!", "كملي يا {p}! انتي ماشية مظبوط!", "بوم! {p} ضربت تاني!",
+      "يا {p}، انتي مفرّحة العيلة كلها!", "واو! ده كان سحر يا {p}؟", "هات كفك يا {p}! بعد المستوى ده طبعًا!",
+      "محدش بيلعب زيك يا {p}!", "يا {p}، انتي أسطورة!", "حلوة أوي يا {p}! فضلي منورة!"
+    ],
+    hurt: [
+      "آه! انتي كويسة يا {p}؟ قومي، انتي قوية!", "متقلقيش يا {p}، كلنا بنقع. الأبطال بيقوموا تاني!", "أنا جنبك يا {p}! انتي تقدري!",
+      "يا {p}، خدي بالك! أنا بخاف عليكي!", "مفيش مشكلة يا {p}، جربي تاني! أنا واثقة فيكي!", "انفضيها يا {p}! احنا مبنستسلمش!",
+      "يا {p}، الغلط بيخلينا أقوى!", "دي خبطة صغيرة يا {p}. انتي جامدة!", "خدي نفس يا {p}. انتي قدها!",
+      "حاسبي يا {p}! باعتالك حضن كبير!", "يا {p}، كملي! أنا وراكي على طول!", "أوبس! حتى الأبطال بيتزحلقوا يا {p}!"
+    ],
+    lowhp: [
+      "يا {p}، فاضل قلب واحد! خدي بالك أوي!", "حاسبي يا {p}! لو شفتي قلب خديه!", "يا {p}، بالراحة وبذكاء دلوقتي. انتي تقدري!",
+      "آخر قلب يا {p}! أنا كاتمة نفسي عشانك!", "يا {p}، خلي بالك من نفسك! أنا محتاجة أختي!", "لسه تقدري تكسبي يا {p}! ركزي!"
+    ],
+    special: [
+      "قوة الإخوات! يلا يا {p}!", "واو يا {p}! دي كانت خرافية!", "وقت القوة الخارقة! هاتيهم يا {p}!",
+      "يا {p}، دي قوة العيلة!", "بوووم! حلوة يا {p}!", "يا {p}، استخدمتيها في الوقت المظبوط!",
+      "الحركة دي سحر يا {p}!", "قوة الإخوات على الآخر!", "بصي يا {p}! تحفة!"
+    ],
+    ambush: [
+      "هجوم مفاجئ! خليكي صاحية يا {p}!", "يا نهار! وحوش كمان! انتي قدهم يا {p}!", "يا {p}، بيتسحبوا! حاسبي!",
+      "جايين أهم يا {p}! خليكي شجاعة!", "وحوش مضحكة جاية! وريهم يا {p}!", "يا {p}، متتخضيش، اضربي بس!",
+      "عصابة كاملة! يلا يا {p}!", "يا {p}، فاكرين إنهم هيخوفونا. ها ها!"
+    ],
+    random: [
+      "يا {p}، بحبك يا أختي!", "لما نخلص، يلا نحضن ماما وبابا!", "يا {p}، اللعب معاكي أحلى حاجة عندي!",
+      "إخوات للأبد يا {p}!", "يا {p}، انتي طيبة وشجاعة وجامدة جدًا!", "أنا هساعدك دايمًا يا {p}. دايمًا!",
+      "مع بعض بنعمل المستحيل يا {p}!", "يا {p}، انتي ماشية حلو. فضلي مبتسمة!", "عيلتنا أشجع عيلة!",
+      "يا {p}، شكرًا إنك أختي!", "لما انتي تكسبي، أنا كمان بكسب يا {p}!", "يا {p}، انتي بتخلي كل مستوى حلو!",
+      "بعد ما نخلص نقسم الحلويات سوا يا {p}!", "يا {p}، انتي صاحبتي الأنتيم!", "بابا مستنينا يا {p}. يلا بسرعة!",
+      "يا {p}، أنا بتعلم منك كتير!", "ماما بتقول احنا أحسن فريق. وعندها حق!", "يا {p}، كملي، انتي قربتي خلاص!",
+      "احنا عمرنا ما نتخانق، احنا بنحارب الوحوش بس!", "يا {p}، الطيبة أكبر قوة خارقة!"
+    ],
+    turn: [
+      "مفيش مشكلة! دورك يا {p}! أنا عارفة إنك هتخلصيه!", "يا {p}، أنا عملت اللي عليا. كمّلي انتي عشاننا احنا الاتنين!", "يلا يا {p}! اكسبي المستوى ده عشان فريقنا!",
+      "يا {p}، أنا بديكي قوتي. يلا!", "دورك يا أختي! وأنا هشجع بأعلى صوت!", "يا {p}، انتي هتعملي أحسن. أنا واثقة!",
+      "متشغليش بالك بيا يا {p}. يلا انقذي الموقف!", "يا {p}، بنكسب سوا وبنحاول سوا!", "عليكي الدور يا {p}! يلا يلا يلا!",
+      "يا {p}، أنا عرفت الوحوش بتستخبى فين. حاسبي من اليمين!", "يلا نعملها سوا يا {p}. انتي العبي وأنا أشجع!", "دورك يا بطلتي يا {p}!"
+    ],
+    restart: [
+      "مفيش مشكلة! هنجرب تاني مع بعض يا {p}!", "يا {p}، الخسارة دي تمرين على الفوز!", "احنا لسه أحسن فريق يا {p}! يلا نجرب تاني!",
+      "ممنوع الزعل! الإخوات دايمًا بيحاولوا تاني!", "يا {p}، حضن صغير، وبعدين نبدأ تاني!", "كل بطل ساعات بيبدأ من الأول يا {p}!"
+    ],
+    clear: [
+      "ييييه يا {p}! عملتيها! أنا فخورة بيكي أوي!", "يا {p}! دي كانت جامدة! الإخوات كسبوا!", "احنا نجحنا! احنا شطورين، وأحسن ناس!",
+      "هييه! يا {p}، انتي نجمة!", "يا {p}، انتي تحفة! تعالي في حضني!", "المستوى خلص! قوة العيلة كسبت تاني!",
+      "يا سلام! يا {p}، بابا هيفرح أوي!", "يا {p}، كنتي شجاعة جدًا! بحبك!", "قربنا من بابا! برافو يا {p}!",
+      "يا {p}، هات كفك! احنا أحلى فريق!", "انتصار! {p} هي البطلة!", "يا {p}، عملتيها! المستوى اللي جاي، احنا جايين!",
+      "كان حلو أوي يا {p}! عمرك ما استسلمتي!", "أيوه! أشجع إخوات كسبوا تاني!", "ماما وبابا هيسقفولك جامد يا {p}!",
+      "يا {p}، محدش يقدر يوقفك! يلا نكمل!", "فوز جديد للعيلة الشجاعة!", "كنت عارفة إنك هتعمليها يا {p}!"
+    ],
+    hug: [
+      "بابا! أنقذناك! بنحبك يا بابا!", "يا بابا، جينا سوا، عشان مع بعض احنا أقويا!", "عملناها يا بابا! احنا شطورين، وأحسن ناس!",
+      "يا بابا وحشتنا أوي! حضن جماعي!", "محدش ياخد بابا مننا! بنحبك!", "يا بابا، عمرنا ما استسلمنا عشانك!",
+      "عيلة للأبد يا بابا! بنحبك!", "يا بابا، أختي كانت شجاعة أوي! وأنا كمان!", "بابا اتحرر! أحلى عيلة في الدنيا!"
+    ],
+    win: [
+      "خلصنا كل العوالم! احنا العيلة الشجاعة!", "عملناها سوا! احنا شطورين، وأحسن ناس!", "كل العوالم اتنقذت! إخوات للأبد!",
+      "شكرًا إنك أختي! احنا الأبطال!"
+    ]
+  }
+};
+
+// shuffle-bag per language+situation, saved on the iPad, so a line never comes back until all the others were said
+let VBAG = {}; try { VBAG = JSON.parse(localStorage.getItem('bf_vbag') || '{}'); } catch (e) { VBAG = {}; }
+function vNext(key) {
+  const L = LANG || 'en', pool = VO[L][key]; if (!pool) return null;
+  const id = L + '_' + key; let bag = VBAG[id];
+  if (!Array.isArray(bag) || !bag.length || bag.some(i => i >= pool.length)) {
+    bag = pool.map((_, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    if (VBAG['last_' + id] != null && bag[bag.length - 1] === VBAG['last_' + id] && bag.length > 1) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+  }
+  const i = bag.pop(); VBAG[id] = bag; VBAG['last_' + id] = i;
+  try { localStorage.setItem('bf_vbag', JSON.stringify(VBAG)); } catch (e) { }
+  return pool[i];
 }
+let vVoices = []; function vLoad() { try { vVoices = speechSynthesis.getVoices() || []; } catch (e) { } }
+try { vLoad(); speechSynthesis.onvoiceschanged = vLoad; } catch (e) { }
+function vPickVoice(ar) {
+  if (!vVoices.length) vLoad();
+  if (ar) return vVoices.find(v => /^ar[-_]EG/i.test(v.lang)) || vVoices.find(v => /^ar/i.test(v.lang)) || null;
+  const en = vVoices.filter(v => /^en/i.test(v.lang));
+  return en.find(v => /samantha|karen|moira|tessa|fiona|victoria|female|zira|aria|jenny/i.test(v.name)) || en.find(v => /en[-_]US/i.test(v.lang)) || en[0] || null;
+}
+let vLastAt = -99, vSub = null, vNextRandom = 18;
+const vPrio = { hug: 3, win: 3, clear: 3, turn: 3, restart: 3, boss: 2, start: 2, lowhp: 2, special: 1, ambush: 1, streak: 1, hurt: 1, random: 0 };
+function vNow() { return performance.now() / 1000; }
+// who: the sister speaking; target: the sister she talks to
+function say(key, who, target, opts = {}) {
+  const now = vNow(), pr = vPrio[key] || 0;
+  if (pr < 2 && now - vLastAt < 4.5) return;            // never chatter too much in the fight
+  if (pr < 3 && vSub && vSub.pr > pr && now < vSub.end) return;
+  const rc = who && typeof RECS !== 'undefined' && RECS.length ? recPlay(key, who) : null;
+  if (rc) { vLastAt = now; vNextRandom = 16 + Math.random() * 10; vSub = { text: rc.text, who, start: now, end: now + 4, pr }; return; }
+  let line = vNext(key); if (!line) return;
+  const p = target ? nm(target) : '', o = who ? nm(who) : '';
+  const tgt = target || (who ? other(who) : null);
+  line = vGender(line, who, tgt);
+  line = line.replace(/\{p\}/g, p).replace(/\{o\}/g, o);
+  vLastAt = now; vNextRandom = 16 + Math.random() * 10;
+  vSub = { text: line, who: who || null, start: now, end: now + Math.max(3, line.length * .075 + 1.5), pr };
+  if (muted) return;
+  try {
+    const ss = window.speechSynthesis; if (!ss) return;
+    let delay = 0; if ((pr >= 2 || opts.cut) && (ss.speaking || ss.pending)) { ss.cancel(); delay = 90; }
+    const u = new SpeechSynthesisUtterance(line), ar = LANG === 'ar';
+    u.lang = ar ? 'ar-EG' : 'en-US'; const v = vPickVoice(ar); if (v) { u.voice = v; u.lang = v.lang; }
+    // a higher pitch makes it sound like a child; each sister slightly different
+    u.pitch = who === 'judy' ? 1.85 : who === 'malak' ? 1.6 : 1.7; u.rate = ar ? .98 : 1.04; u.volume = 1;
+    if (ss.paused) ss.resume();
+    if (delay) setTimeout(() => { try { ss.speak(u); } catch (e) { } }, delay); else ss.speak(u);
+  } catch (e) { }
+}
+function vSister() { return other(S.cur); }
+
+// ---- hook the game events
+(function () {
+  const _beginPlay = beginPlay;
+  beginPlay = function () { _beginPlay(); S.banner = tr(`Go ${GIRLS[S.cur].name}!`, `يلا يا ${nm(S.cur)}!`); say(S.boss ? 'boss' : 'start', vSister(), S.cur); };
+  const _hurt = hurtPlayer;
+  hurtPlayer = function (src) { const h = P.hp; _hurt(src); if (P.hp < h && P.hp > 0) say(P.hp === 1 ? 'lowhp' : 'hurt', vSister(), S.cur); };
+  const _kill = killEnemy;
+  killEnemy = function (e) { _kill(e); if (S.mode === 'play' && (combo === 4 || combo === 8 || (!S.boss && kills > 0 && kills % 7 === 0))) say('streak', vSister(), S.cur); };
+  const _spec = fireSpecial;
+  fireSpecial = function () { const a = snowLeft; const r = _spec.apply(this, arguments); if (snowLeft < a) say('special', vSister(), S.cur); return r; };
+  const _amb = ambush;
+  ambush = function (dt, L, alive, need) { const a = en.length; _amb(dt, L, alive, need); if (en.length > a + 2) say('ambush', vSister(), S.cur); };
+  const _end = endTurn;
+  endTurn = function () { _end(); const m = turnMsg; say(m.restart ? 'restart' : 'turn', m.lost, m.next); };
+  cheer = function (names) {
+    if (AC && !muted) {
+      noise(2.6, .35, 900, 'bandpass'); noise(2.2, .25, 2200, 'bandpass', .2);
+      for (let i = 0; i < 12; i++) noise(.06, .5, 2500, 'bandpass', .2 + i * .22);
+      for (let i = 0; i < 6; i++) { const f = rnd(380, 600); tone(f, f * 1.6, .7, 'sine', .05, rnd(0, .6)); }
+    }
+    if (S.mode === 'hug') return;
+    if (names.length > 1) say('win', 'malak', 'judy', { cut: 1 }); else say('clear', other(names[0]), names[0], { cut: 1 });
+  };
+  startHug = function () { S.mode = 'hug'; modeT = 0; sfx('win'); cheer(['malak', 'judy']); const hw = ['malak', 'judy'].filter(w => RECS.some(c => c.who === w && c.key === 'hug')); say('hug', hw.length ? hw[Math.floor(Math.random() * hw.length)] : (Math.random() < .5 ? 'malak' : 'judy'), null, { cut: 1 }); };
+  // random loving lines in the middle of a level
+  setInterval(() => { if (S.mode === 'play' && vNow() - vLastAt > vNextRandom) say('random', vSister(), S.cur); }, 1000);
+  // first launch: choose a language
+  if (!LANG) S.mode = 'lang';
+  const _menu = drawMenu;
+  drawMenu = function () {
+    _menu();
+    bigBtn(tr('Players', 'اللاعبين'), 26, 24, 170, 54, () => { openSetup(); }, '#7B2FBE');
+    bigBtn(tr('Record voices', 'سجّلوا أصواتكم'), 26, 90, 230, 54, () => { openStudio(); }, '#E53935');
+  };
+  const _render = render;
+  render = function () {
+    if (S.mode === 'lang') { ctx.setTransform(SC * DPR, 0, 0, SC * DPR, 0, 0); ui = []; drawLang(); return; }
+    _render();
+    drawSub();
+  };
+})();
+function drawLang() {
+  bg(0);
+  girl('judy', 250, G, { s: 1.0, face: 1, arm: 1.75, weapon: 'ball', expr: 'happy' });
+  girl('malak', 1030, G, { s: 1.0, face: -1, arm: 2.75, weapon: 'sword', glow: .8, expr: 'happy' });
+  if (!setupEl) openSetup();
+}
+function drawSub() {
+  if (!vSub) return; const now = vNow(); if (now > vSub.end) { vSub = null; return; }
+  if (!['play', 'turn', 'clear', 'hug', 'intro', 'lost', 'win', 'menu'].includes(S.mode)) return;
+  const a = Math.min(1, (now - vSub.start) * 4, (vSub.end - now) * 2.5);
+  ctx.setTransform(SC * DPR, 0, 0, SC * DPR, 0, 0);
+  const ar = LANG === 'ar', size = 28;
+  ctx.font = ar ? `bold ${size}px 'Geeza Pro','Noto Naskh Arabic',Tahoma,Arial,sans-serif` : `${size}px 'Lilita One', Arial, sans-serif`;
+  const tw = Math.min(980, ctx.measureText(vSub.text).width), bw = tw + (vSub.who ? 120 : 60), bx = W / 2 - bw / 2, by = S.mode === 'play' ? 96 : 640, bh = 64;
+  ctx.globalAlpha = a;
+  rr(bx, by, bw, bh, 30); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = vSub.who === 'malak' ? '#2F62BE' : '#FF4F9A'; ctx.stroke();
+  if (vSub.who) { const px = ar ? bx + bw - 40 : bx + 40; portrait(vSub.who, px, by + bh / 2, 24); }
+  ctx.fillStyle = '#4a1060'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = ar ? 'rtl' : 'ltr';
+  const cx = vSub.who ? (ar ? W / 2 - 30 : W / 2 + 30) : W / 2;
+  ctx.fillText(vSub.text, cx, by + bh / 2 + 2, 980); ctx.direction = 'ltr'; ctx.globalAlpha = 1;
+}
+
+// ---- boy / girl wording
+const AR_SPK_M = [['فخورة', 'فخور'], ['واثقة', 'واثق'], ['محظوظة', 'محظوظ'], ['متابعة', 'متابع'], ['حاسة', 'حاس'], ['عارفة', 'عارف'], ['كاتمة', 'كاتم'], ['محتاجة', 'محتاج'], ['باعتالك', 'باعتلك']];
+const AR_TGT_M = [
+  ['دي أختي', 'ده أخويا'], ['أختي كانت شجاعة', 'أخويا كان شجاع'], ['أختي', 'أخويا'], ['أحلى أخت', 'أحلى أخ'], ['وأحلى أخت', 'وأحلى أخ'], ['افتكري', 'افتكر'], ['بصي', 'بص'], ['كويسة', 'كويس'], ['منورة', 'منور'], ['تقدري', 'تقدر'], ['هي البطلة', 'هو البطل'], ['بطلتي', 'بطلي'], ['صاحبتي', 'صاحبي'], ['ضربت تاني', 'ضرب تاني'],
+  ['انتي طيبة وشجاعة وجامدة', 'انت طيب وشجاع وجامد'], ['انتي شجاعة وذكية', 'انت شجاع وذكي'], ['كنتي شجاعة', 'كنت شجاع'], ['انتي جامدة', 'انت جامد'], ['انتي بطلة', 'انت بطل'], ['انتي نجمة', 'انت نجم'],
+  ['انتي ماشية', 'انت ماشي'], ['انتي مفرّحة', 'انت مفرّح'], ['انتي قوية', 'انت قوي'], ['انتي شجاعة', 'انت شجاع'], ['خليكي شجاعة', 'خليك شجاع'], ['خليكي صاحية', 'خليك صاحي'], ['جاهزة', 'جاهز'],
+  ['خديه', 'خده'], ['خدي', 'خد'], ['هاتيهم', 'هاتهم'], ['نطي', 'نط'], ['واتفادي', 'واتفادى'], ['واكسبي', 'واكسب'], ['اكسبي', 'اكسب'], ['اهدي', 'اهدى'], ['واضربي', 'واضرب'], ['اضربي', 'اضرب'],
+  ['انوري', 'انور'], ['عملتيها', 'عملتها'], ['تعمليها', 'تعملها'], ['هتعملي', 'هتعمل'], ['هتخلصيه', 'هتخلصه'], ['قومي', 'قوم'], ['جربي', 'جرب'], ['انفضيها', 'انفضها'], ['حاسبي', 'حاسب'],
+  ['كمّلي', 'كمّل'], ['كملي', 'كمل'], ['ركزي', 'ركز'], ['متتخضيش', 'متتخضش'], ['متخافيش', 'متخافش'], ['متقلقيش', 'متقلقش'], ['متشغليش', 'متشغلش'], ['فضلي', 'فضل'], ['علميني', 'علمني'],
+  ['فرّحيني', 'فرّحني'], ['العبي', 'العب'], ['انقذي', 'انقذ'], ['استخدمتيها', 'استخدمتها'], ['استسلمتي', 'استسلمت'], ['قربتي', 'قربت'], ['شفتي', 'شفت'], ['تكسبي', 'تكسب'], ['تعالي', 'تعالى'],
+  ['بيكي', 'بيك'], ['فيكي', 'فيك'], ['معاكي', 'معاك'], ['عليكي', 'عليك'], ['وراكي', 'وراك'], ['بديكي', 'بديك'], ['خليكي', 'خليك'], ['انتي', 'انت']
+];
+function arRep(line, pairs) {
+  for (const [f, m] of pairs) line = line.replace(new RegExp('(^|[^\\u0621-\\u0652\\u0670])' + f + '(?=$|[^\\u0621-\\u0652\\u0670])', 'g'), '$1' + m);
+  return line;
+}
+function vGender(line, who, tgt) {
+  const anyBoy = isBoy('malak') || isBoy('judy');
+  if (LANG === 'ar') {
+    if (who && isBoy(who)) line = arRep(line, AR_SPK_M);
+    if (tgt && isBoy(tgt)) line = arRep(line, AR_TGT_M);
+    return line;
+  }
+  if (anyBoy) line = line.replace(/\bSisters'/g, "Siblings'").replace(/\bSisters\b/g, 'Siblings').replace(/\bsisters\b/g, 'siblings').replace(/\bSister Power\b/g, 'Family Power');
+  if (tgt && isBoy(tgt)) line = line.replace(/\bsister\b/g, 'brother').replace(/\bSister\b/g, 'Brother');
+  return line;
+}
+
+// ---- players: names + boy/girl, typed by the parent
+const GIRL_LOOK = { malak: JSON.parse(JSON.stringify(GIRLS.malak)), judy: JSON.parse(JSON.stringify(GIRLS.judy)) };
+const BOY_LOOK = {
+  malak: { shirt: '#3DA5FF', pants: '#2B3A67', shoe2: '#3DA5FF', flare: false, hb: [[0, -204, 70], [-44, -186, 34], [42, -188, 32]], buns: [] },
+  judy: { shirt: '#4CD964', pants: '#35506B', shoe2: '#FF8C42', flare: false, hb: [[0, -204, 66], [-40, -184, 30], [38, -186, 28]], buns: [] }
+};
+function defLang() { try { return /^ar/i.test(navigator.language || '') ? 'ar' : 'en'; } catch (e) { return 'ar'; } }
+function defName(i, g, l) { const D = { f: [['Lulu', 'لولو'], ['Mimi', 'ميمي']], m: [['Zizo', 'زيزو'], ['Hamo', 'حمو']] }; return D[g === 'm' ? 'm' : 'f'][i][l === 'ar' ? 1 : 0]; }
+let PLAYERS = null; try { PLAYERS = JSON.parse(localStorage.getItem('bf_players') || 'null'); } catch (e) { }
+function applyPlayers() {
+  ['malak', 'judy'].forEach((k, i) => {
+    const pl = PLAYERS && PLAYERS[i] || { name: '', g: 'f' };
+    Object.assign(GIRLS[k], JSON.parse(JSON.stringify(GIRL_LOOK[k])));
+    GIRLS[k].boy = pl.g === 'm';
+    if (GIRLS[k].boy) Object.assign(GIRLS[k], JSON.parse(JSON.stringify(BOY_LOOK[k])));
+    GIRLS[k].name = (pl.name || '').trim() || defName(i, pl.g, LANG);
+  });
+}
+applyPlayers();
+if (!PLAYERS || !LANG) S.mode = 'lang';
+
+let setupEl = null;
+function openSetup() {
+  if (setupEl) return; S.mode = 'lang';
+  const st = { lang: LANG || defLang(), p: [0, 1].map(i => ({ name: PLAYERS && PLAYERS[i] ? PLAYERS[i].name : '', g: PLAYERS && PLAYERS[i] ? PLAYERS[i].g : 'f' })) };
+  setupEl = document.createElement('div');
+  setupEl.style.cssText = 'position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(43,16,85,.72);font-family:system-ui,-apple-system,"Geeza Pro",sans-serif;overflow:auto;touch-action:manipulation';
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#FFF4FA;border:5px solid #FF4F9A;border-radius:28px;padding:20px 26px;width:min(640px,94vw);box-sizing:border-box;color:#4a1060;max-height:96vh;overflow:auto';
+  setupEl.appendChild(card); document.body.appendChild(setupEl);
+  ['touchstart', 'touchmove', 'touchend', 'pointerdown'].forEach(ev => setupEl.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+  const T2 = (en, ar) => st.lang === 'ar' ? ar : en;
+  function pill(label, on, fn, col) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = `font-weight:800;font-size:22px;font-family:inherit;padding:10px 18px;min-height:48px;border-radius:999px;border:3px solid ${col};background:${on ? col : '#fff'};color:${on ? '#fff' : col};cursor:pointer`; b.onclick = fn; return b; }
+  function draw() {
+    card.dir = st.lang === 'ar' ? 'rtl' : 'ltr'; card.innerHTML = '';
+    const h = document.createElement('div'); h.style.cssText = 'text-align:center;font-weight:900;font-size:40px;font-family:inherit;color:#FF4F9A;margin-bottom:4px'; h.textContent = 'Brave Family'; card.appendChild(h);
+    const sub = document.createElement('div'); sub.style.cssText = 'text-align:center;font-weight:700;font-size:24px;margin-bottom:14px'; sub.textContent = T2('Who is playing today?', 'مين هيلعب النهارده؟'); card.appendChild(sub);
+    const lr = document.createElement('div'); lr.style.cssText = 'display:flex;gap:10px;justify-content:center;margin-bottom:16px';
+    lr.appendChild(pill('عربي مصري', st.lang === 'ar', () => { st.lang = 'ar'; draw(); }, '#7B2FBE'));
+    lr.appendChild(pill('English', st.lang === 'en', () => { st.lang = 'en'; draw(); }, '#7B2FBE'));
+    card.appendChild(lr);
+    st.p.forEach((pl, i) => {
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;background:#fff;border:3px solid #F8BBD9;border-radius:20px;padding:10px 12px';
+      const lab = document.createElement('label'); lab.textContent = T2(`Player ${i + 1}`, `اللاعب ${i + 1}`); lab.style.cssText = 'font-weight:800;font-size:20px;min-width:80px';
+      const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 12; inp.value = pl.name; inp.placeholder = defName(i, pl.g, st.lang); inp.id = 'bfn' + i; lab.htmlFor = inp.id;
+      inp.style.cssText = 'flex:1 1 160px;min-width:0;font-weight:700;font-size:24px;font-family:inherit;padding:10px 14px;border-radius:14px;border:3px solid #7B2FBE;min-height:48px;box-sizing:border-box';
+      inp.oninput = () => { pl.name = inp.value; };
+      row.appendChild(lab); row.appendChild(inp);
+      row.appendChild(pill(T2('Girl', 'بنت'), pl.g === 'f', () => { pl.g = 'f'; draw(); }, '#FF4F9A'));
+      row.appendChild(pill(T2('Boy', 'ولد'), pl.g === 'm', () => { pl.g = 'm'; draw(); }, '#2F62BE'));
+      card.appendChild(row);
+    });
+    const br = document.createElement('div'); br.style.cssText = 'display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px';
+    br.appendChild(pill(T2('🔊 Test the voice', '🔊 جرّب الصوت'), false, () => { save(false); say('start', 'judy', 'malak', { cut: 1 }); }, '#7B2FBE'));
+    br.appendChild(pill(T2('🎤 Record your voices', '🎤 سجّلوا أصواتكم'), false, () => { save(false); openStudio(); }, '#E53935'));
+    br.appendChild(pill(T2('Skip', 'تخطّي'), false, () => { save(true); }, '#5a6a7a'));
+    br.appendChild(pill(T2("Let's play!", 'يلا نلعب!'), true, () => { save(true); }, '#FF4F9A'));
+    card.appendChild(br);
+    const note = document.createElement('div'); note.style.cssText = 'text-align:center;font-size:17px;margin-top:10px;opacity:.8';
+    note.textContent = T2('No sound? Turn off silent mode and raise the volume.', 'مفيش صوت؟ اقفل الوضع الصامت وعلّي الصوت.'); card.appendChild(note);
+  }
+  function save(close) {
+    LANG = st.lang; try { localStorage.setItem('bf_lang', LANG); } catch (e) { }
+    PLAYERS = st.p.map(x => ({ name: (x.name || '').trim(), g: x.g })); try { localStorage.setItem('bf_players', JSON.stringify(PLAYERS)); } catch (e) { }
+    applyPlayers(); vUnlock();
+    if (close) { setupEl.remove(); setupEl = null; S.mode = 'menu'; sfx('pickup'); say('start', 'judy', 'malak', { cut: 1 }); }
+  }
+  draw();
+}
+
+// unlock sound + speech on the first touch (iPhone / iPad need this)
+let vUnlocked = false;
+function vUnlock() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+  if (vUnlocked) return; vUnlocked = true;
+  try { initAudio(); } catch (e) { }
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { }
+}
+['touchstart', 'pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, vUnlock, { capture: true, passive: true }));
+setInterval(() => { try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) { } }, 2000);
+
+
+// ============================================================ VOICE STUDIO: the kids record the lines with their own voices
+const REC_KEYS = ['start', 'streak', 'hurt', 'boss', 'special', 'turn', 'clear', 'hug', 'random'];
+const REC_TITLE = {
+  start: ['Start of a level', 'أول المستوى'], streak: ['Great combo', 'كومبو جامد'], hurt: ['When hurt', 'لما يتعوّر'],
+  boss: ['Big boss', 'الوحش الكبير'], special: ['Super power', 'القوة الخارقة'], turn: ['Passing the turn', 'تسليم الدور'],
+  clear: ['Level won', 'كسبنا المستوى'], hug: ['Baba is free', 'تحرير بابا'], random: ['Love lines', 'كلام حب']
+};
+const REC_MAP = { lowhp: 'hurt', ambush: 'boss', restart: 'turn', win: 'hug' };
+let RECS = [];   // {id, who, key, text, blob}
+let recDB = null;
+function recOpen() {
+  return new Promise(res => {
+    try {
+      const rq = indexedDB.open('bf_voices', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('clips', { keyPath: 'id' });
+      rq.onsuccess = () => { recDB = rq.result; res(recDB); };
+      rq.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+function recLoad() {
+  return recOpen().then(db => new Promise(res => {
+    if (!db) return res();
+    const tx = db.transaction('clips', 'readonly'), rq = tx.objectStore('clips').getAll();
+    rq.onsuccess = () => { RECS = rq.result || []; res(); }; rq.onerror = () => res();
+  }));
+}
+function recPut(c) { if (!recDB) return; try { recDB.transaction('clips', 'readwrite').objectStore('clips').put(c); } catch (e) { } }
+function recDel(id) { RECS = RECS.filter(c => c.id !== id); if (!recDB) return; try { recDB.transaction('clips', 'readwrite').objectStore('clips').delete(id); } catch (e) { } }
+recLoad();
+
+const recBag = {};
+let recAudio = null;
+// returns true when a recorded clip was played
+function recPlay(key, who) {
+  const k = REC_MAP[key] || key;
+  const list = RECS.filter(c => c.who === who && c.key === k);
+  if (!list.length) return null;
+  const id = who + '_' + k; let bag = recBag[id];
+  if (!bag || !bag.length) { bag = list.map(c => c.id).sort(() => Math.random() - .5); recBag[id] = bag; }
+  let c = null; while (bag.length && !c) { const x = bag.pop(); c = list.find(z => z.id === x); }
+  if (!c) return null;
+  if (!muted) {
+    try {
+      try { speechSynthesis.cancel(); } catch (e) { }
+      if (recAudio) { recAudio.pause(); URL.revokeObjectURL(recAudio.src); }
+      recAudio = new Audio(URL.createObjectURL(c.blob)); recAudio.volume = 1; recAudio.play().catch(() => { });
+    } catch (e) { }
+  }
+  return c;
+}
+
+let studioEl = null;
+function openStudio() {
+  if (studioEl) return;
+  const st = { who: 'malak', sug: {}, recKey: null, mr: null, chunks: [], t0: 0, err: '' };
+  studioEl = document.createElement('div');
+  studioEl.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(43,16,85,.8);font-family:system-ui,-apple-system,"Geeza Pro",sans-serif;touch-action:manipulation';
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#FFF4FA;border:5px solid #FF4F9A;border-radius:28px;padding:16px 20px;width:min(760px,96vw);box-sizing:border-box;color:#4a1060;max-height:94vh;overflow:auto';
+  studioEl.appendChild(card); document.body.appendChild(studioEl);
+  ['touchstart', 'touchmove', 'touchend', 'pointerdown'].forEach(ev => studioEl.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+  const T2 = (en, ar) => LANG === 'ar' ? ar : en;
+  function btnEl(label, fn, col, on = true, extra = '') { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = `font-weight:800;font-size:19px;font-family:inherit;padding:8px 14px;min-height:46px;min-width:46px;border-radius:999px;border:3px solid ${col};background:${on ? col : '#fff'};color:${on ? '#fff' : col};cursor:pointer;${extra}`; b.onclick = fn; return b; }
+  function suggestion(key) {
+    if (!st.sug[key]) {
+      const pool = VO[LANG || 'en'][key], line = pool[Math.floor(Math.random() * pool.length)];
+      const tgt = key === 'hug' ? other(st.who) : other(st.who);
+      st.sug[key] = vGender(line, st.who, tgt).replace(/\{p\}/g, nm(other(st.who))).replace(/\{o\}/g, nm(st.who));
+    }
+    return st.sug[key];
+  }
+  async function startRec(key) {
+    st.err = '';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      st.chunks = []; st.mr = mr; st.recKey = key; st.t0 = Date.now();
+      mr.ondataavailable = e => { if (e.data && e.data.size) st.chunks.push(e.data); };
+      mr.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(st.chunks, { type: mr.mimeType || mime || 'audio/mp4' });
+        if (blob.size > 800) { const c = { id: Date.now() + '_' + Math.random().toString(36).slice(2, 7), who: st.who, key, text: suggestion(key), blob }; RECS.push(c); recPut(c); st.sug[key] = null; }
+        st.mr = null; st.recKey = null; draw();
+      };
+      mr.start(); draw();
+      setTimeout(() => { if (st.mr === mr && mr.state === 'recording') mr.stop(); }, 7000);
+    } catch (e) { st.err = T2('The microphone is not allowed here. Open the game from the iPad home screen and allow the microphone.', 'المايك مش مسموح هنا. افتح اللعبة من أيقونتها على الآيباد واسمح بالمايك.'); draw(); }
+  }
+  function draw() {
+    card.dir = LANG === 'ar' ? 'rtl' : 'ltr'; card.innerHTML = '';
+    const h = document.createElement('div'); h.style.cssText = 'text-align:center;font-weight:900;font-size:32px;color:#FF4F9A'; h.textContent = T2('🎤 Voice Studio', '🎤 استوديو الأصوات'); card.appendChild(h);
+    const sub = document.createElement('div'); sub.style.cssText = 'text-align:center;font-size:17px;margin:4px 0 10px'; sub.textContent = T2('Each player records lines for the other. Tap record, say the sentence, tap stop.', 'كل لاعب يسجّل كلام لأخوه. دوس تسجيل، قول الجملة، ودوس وقف.'); card.appendChild(sub);
+    const tabs = document.createElement('div'); tabs.style.cssText = 'display:flex;gap:10px;justify-content:center;margin-bottom:10px';
+    ['malak', 'judy'].forEach(w => tabs.appendChild(btnEl(`${T2('Voice of', 'صوت')} ${nm(w)}`, () => { st.who = w; st.sug = {}; draw(); }, isBoy(w) ? '#2F62BE' : '#FF4F9A', st.who === w)));
+    card.appendChild(tabs);
+    if (st.err) { const e = document.createElement('div'); e.style.cssText = 'background:#FFE0E6;border-radius:14px;padding:8px 12px;margin-bottom:8px;font-weight:700;color:#A0123C'; e.textContent = st.err; card.appendChild(e); }
+    for (const key of REC_KEYS) {
+      const row = document.createElement('div'); row.style.cssText = 'background:#fff;border:3px solid #F8BBD9;border-radius:18px;padding:8px 12px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center';
+      const mine = RECS.filter(c => c.who === st.who && c.key === key);
+      const t = document.createElement('div'); t.style.cssText = 'flex:1 1 100%;font-weight:800;font-size:18px;color:#7B2FBE'; t.textContent = `${T2(REC_TITLE[key][0], REC_TITLE[key][1])}  (${mine.length})`; row.appendChild(t);
+      const sg = document.createElement('div'); sg.style.cssText = 'flex:1 1 240px;font-size:19px;font-weight:700'; sg.textContent = '« ' + suggestion(key) + ' »'; row.appendChild(sg);
+      row.appendChild(btnEl('🔀', () => { st.sug[key] = null; draw(); }, '#7B2FBE', false, 'font-size:20px'));
+      const recOn = st.recKey === key;
+      row.appendChild(btnEl(recOn ? T2('■ Stop', '■ وقف') : T2('● Record', '● سجّل'), () => { if (recOn) { if (st.mr) st.mr.stop(); } else if (!st.mr) startRec(key); }, '#E53935', true));
+      mine.forEach((c, i) => {
+        row.appendChild(btnEl('▶ ' + (i + 1), () => { try { new Audio(URL.createObjectURL(c.blob)).play(); } catch (e) { } }, '#2F62BE', false, 'font-size:16px'));
+        row.appendChild(btnEl('✕', () => { recDel(c.id); draw(); }, '#999', false, 'font-size:16px;min-width:40px'));
+      });
+      card.appendChild(row);
+    }
+    const end = document.createElement('div'); end.style.cssText = 'display:flex;justify-content:center;margin-top:6px';
+    end.appendChild(btnEl(T2('Done', 'خلصنا'), () => { if (st.mr) st.mr.stop(); studioEl.remove(); studioEl = null; }, '#FF4F9A', true, 'font-size:22px;padding:10px 40px'));
+    card.appendChild(end);
+  }
+  draw();
+}
+
+}
+
 </script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
