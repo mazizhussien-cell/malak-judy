@@ -454,9 +454,9 @@ const WEAP = [
 ];
 const WREACH = { sword: 0, ball: 160, bubble: 150, heart: 128, star: 135, bomb: 80, laser: 150 };
 const LV = [null, { kills: 8 }, { kills: 12 }, { kills: 15 }, { kills: 18 }, { boss: 95 }, { kills: 22 }, { kills: 25 }, { kills: 28 }, { kills: 32 }, { boss: 180 }];
-const LDESC = ['', 'Defeat 8 evil flowers and weeds!', 'Flowers spit seeds now… and seeds can fly!', 'Thorny vines burst out of the ground!',
-  'Enemies are faster… flying seeds dive at you!', 'BOSS: The Giant Evil Flower!', 'Flowers shoot 3 seeds at once!',
-  'A huge army of evil flowers!', 'Faster and stronger… stay focused!', 'One level before the end… the hardest yet!', 'FINAL BATTLE: The Evil Flower Queen!'];
+const LDESC = ['', 'Defeat 8 evil flowers and weeds!', 'Flowers spit seeds now… and seeds can fly!', 'Thorny vines… and evil squirrels throwing acorns!',
+  'Enemies are faster… flying seeds dive at you!', 'BOSS: The Giant Evil Squirrel!', 'Flowers shoot 3 seeds at once!',
+  'A huge army of evil flowers!', 'Faster and stronger… stay focused!', 'One level before the end… the hardest yet!', 'FINAL BATTLE: The Squirrel King!'];
 const PLATS = [[{ x: 330, y: 430, w: 200 }, { x: 800, y: 410, w: 220 }], [{ x: 180, y: 440, w: 220 }, { x: 560, y: 340, w: 180 }, { x: 930, y: 440, w: 200 }]];
 
 let T = 0, slow = 1;
@@ -475,7 +475,7 @@ function resetLevel() {
   spawnT = 1.2; trapT = 4; superT = 0; beamHit = null;
   P = { x: 160, y: G, vx: 0, vy: 0, face: 1, ground: true, jumps: 0, hp: 5, inv: 1.5, cd: 0, atkT: 9, walk: 0, shield: 0, power: 0, speed: 0, aim: 0, lostT: 0 };
   slow = 1;
-  S.boss = LV[L].boss ? { x: 1050, y: G + 35, size: L === 10 ? 260 : 235, hp: LV[L].boss, max: LV[L].boss, grow: 0, atk: 3, hit: 0, roared: false, dead: false, deadT: 0, phase: rnd(0, 5), arms: 0 } : null;
+  S.boss = LV[L].boss ? { kind: 'squirrel', home: 1060, s: L === 10 ? 2.9 : 2.4, face: -1, state: 'idle', st: 0, ph: 0, vx: 0, vy: 0, tx: 0, x: 1060, y: G, size: L === 10 ? 260 : 235, hp: LV[L].boss, max: LV[L].boss, grow: 0, atk: 3, hit: 0, roared: false, dead: false, deadT: 0, phase: rnd(0, 5), arms: 0 } : null;
   if (!unlocked(WEAP.find(w => w.id === S.wp))) S.wp = 'ball';
 }
 function newGame(first) {
@@ -550,10 +550,11 @@ function muzzle(a) { const [sx, sy] = shoulder(), k = pk(), L = WREACH[S.wp]; re
 function enemyCircles(e) {
   if (e.type === 'flower') { const sc = e.size / 100, g = eob(e.grow); return [[e.hx, e.hy, 46 * sc * g], [e.x, G - 45 * sc, 22 * sc]]; }
   if (e.type === 'walker') return [[e.x, e.y - 40 * e.s, 36 * e.s]];
+  if (e.type === 'squirrel') return [[e.x, e.y - 55 * e.s, 46 * e.s]];
   if (e.type === 'flyer') return [[e.x, e.y, 32]];
   return [];
 }
-function bossHead() { const b = S.boss, sc = b.size / 100; return [b.x + Math.sin(T * 2.2 + b.phase) * 13 * sc, b.y - 110 * sc * eob(b.grow), 40 * sc * 1.15]; }
+function bossHead() { const b = S.boss; if (b.kind === 'squirrel') { const yy = b.y - 700 * (1 - ease(b.grow)); return [b.x + b.face * 6 * b.s, yy - 72 * b.s, 52 * b.s]; } const sc = b.size / 100; return [b.x + Math.sin(T * 2.2 + b.phase) * 13 * sc, b.y - 110 * sc * eob(b.grow), 40 * sc * 1.15]; }
 function targets() {
   const out = []; for (const e of en) if (!e.dead && (e.type !== 'flower' || e.grow > .5)) { const c = enemyCircles(e)[0]; out.push({ e, x: c[0], y: c[1], r: c[2] }); }
   const b = S.boss; if (b && !b.dead && b.grow >= 1) { const [x, y, r] = bossHead(); out.push({ e: b, x, y, r, boss: true }); }
@@ -574,13 +575,13 @@ function hurtEnemy(e, d, x, y) {
 function killEnemy(e) {
   e.dead = true; const c = enemyCircles(e)[0] || [e.x, e.y];
   comboT < 1.8 && combo > 0 ? combo++ : combo = 1; comboT = 0;
-  const base = { flower: 100, walker: 80, flyer: 120 }[e.type] * S.level;
+  const base = ({ flower: 100, walker: 80, flyer: 120, squirrel: 110 }[e.type] || 100) * S.level;
   addScore(base * Math.min(combo, 8), c[0], c[1] - 30);
   if (combo >= 2) { addFloat(`Combo x${combo}!`, W / 2, 200, '#FF8FC7', 46 + Math.min(combo, 8) * 3); }
   if (!S.boss) kills++;
   sfx('pop'); S.shake = Math.max(S.shake, 4);
   if (e.type === 'flower') { decor.push({ x: e.x, size: e.size, phase: e.phase, t: 0 }); burst(c[0], c[1], null, 16, 300, 'spark'); }
-  else burst(c[0], c[1], e.type === 'walker' ? '#3F7A36' : '#E8DAFF', 18, 320);
+  else burst(c[0], c[1], e.type === 'walker' ? '#3F7A36' : e.type === 'squirrel' ? '#8A4B36' : '#E8DAFF', 18, 320);
   if (Math.random() < .14) dropPick(c[0], c[1]);
 }
 function dropPick(x, y) {
@@ -594,7 +595,7 @@ function hurtPlayer(src) {
   if (P.hp <= 0) { S.mode = 'lost'; modeT = 0; sfx('lose'); }
 }
 function bossDie() {
-  const b = S.boss; if (b.dead) return; b.dead = true; b.deadT = 0; slow = .35; S.shake = 16; sfx('boom'); sfx('roar');
+  const b = S.boss; if (b.dead) return; b.dead = true; b.deadT = 0; if (b.kind === 'squirrel') { b.y = G; b.state = 'idle'; } slow = .35; S.shake = 16; sfx('boom'); sfx('roar');
   addScore(3000 * S.level / 5, b.x, b.y - 300); eb = [];
   for (const e of en) if (!e.dead) { e.dead = true; const c = enemyCircles(e)[0]; if (c) burst(c[0], c[1], null, 10); }
 }
@@ -638,6 +639,75 @@ function fireSnow() {
   for (let i = -2; i <= 2; i++) { const a = th + i * .16; pb.push({ type: 'snow', x: mx, y: my, vx: P.face * Math.cos(a) * 820, vy: Math.sin(a) * 820, r: 16, dmg: 4.5, life: 1.6, freeze: 2.8, hitset: new Set() }); }
   sfx('snow'); S.shake = Math.max(S.shake, 6); burst(mx, my, '#fff', 16, 260, 'spark'); banner('SNOWBALLS!', 1);
 }
+
+function makeSquirrel(x, face) { const L = S.level; return { type: 'squirrel', x, y: G, s: .72, face, ph: 0, hp: 2.5 + .5 * L, sp: 150 + 14 * L, hit: 0, kb: 0, vy: 0, tt: rnd(1, 2.5), throwT: 0 }; }
+function throwAcorn(x, y, tx, ty, T2 = .9) { const g = 900; eb.push({ x, y, vx: (tx - x) / T2, vy: (ty - y) / T2 - .5 * g * T2, g, r: 11, t: 0, kind: 'acorn' }); sfx('seed'); }
+function acornDraw(x, y, s, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  ell(0, 3, 8, 10); fo('#C68B4E', 2.5); ctx.beginPath(); ctx.ellipse(0, -4, 10, 6, 0, PI, TAU); ctx.closePath(); fo('#6B4226', 2.5);
+  ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(3, -15); ctx.lineWidth = 2.5; ctx.strokeStyle = '#6B4226'; ctx.stroke(); ctx.restore();
+}
+function squirrelDraw(x, y, s, face, t, o = {}) {
+  const ev = o.ev ?? 1, run = o.run || 0, hit = o.hit || 0;
+  const fur = mixc('#D9874A', '#6B3A2A', ev), fur2 = mixc('#F0A866', '#8E4E38', ev), belly = mixc('#FBE3C2', '#C9A17A', ev);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * face, s);
+  ctx.save(); ctx.translate(-20, -30); ctx.rotate(Math.sin(t * 4 + (o.ph || 0) * .3) * .12); ctx.translate(20, 30);
+  const tc = [[-24, -28, 19], [-40, -50, 24], [-52, -76, 27], [-54, -104, 27], [-42, -126, 23], [-22, -134, 18]];
+  blob(tc, fur); ctx.fillStyle = fur2; for (const [cx, cy, r] of tc) { circ(cx + 4, cy + 2, r * .55); ctx.fill(); }
+  ctx.restore();
+  for (const sd of [-1, 1]) { const a = Math.sin(run + (sd > 0 ? PI : 0)) * .55; ctx.save(); ctx.translate(sd * 11, -14); ctx.rotate(a); ell(5, 9, 12, 8); fo(fur); ctx.restore(); }
+  ell(0, -44, 28, 34); fo(fur); ell(8, -40, 16, 24); ctx.fillStyle = belly; ctx.fill();
+  circ(10, -92, 27); fo(fur);
+  for (const [ex, ey] of [[-4, -114], [18, -118]]) { poly([[ex - 9, ey + 8], [ex, ey - 17], [ex + 9, ey + 8]]); fo(fur); poly([[ex - 4, ey + 5], [ex, ey - 8], [ex + 4, ey + 5]]); ctx.fillStyle = '#F4A6B8'; ctx.fill(); }
+  ell(27, -83, 11, 8); ctx.fillStyle = belly; ctx.fill();
+  if (ev > .5) {
+    for (const ex of [12, 28]) { ell(ex, -97, 5.5, 6.5); fo('#fff', 2); circ(ex + 1.5, -96, 2.6); ctx.fillStyle = '#C0123C'; ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(5, -109); ctx.lineTo(16, -103); ctx.moveTo(24, -103); ctx.lineTo(35, -109); ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.strokeStyle = OUT; ctx.stroke();
+  } else {
+    for (const ex of [12, 28]) { ctx.beginPath(); ctx.arc(ex, -95, 5, PI * 1.1, PI * 1.9); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke(); }
+    ell(8, -84, 6, 4); ctx.fillStyle = 'rgba(255,122,154,.6)'; ctx.fill();
+  }
+  ell(37, -88, 4.5, 3.5); ctx.fillStyle = '#3A1A12'; ctx.fill();
+  if (ev > .5 && (o.mouth || 0) > .3) { ell(31, -78, 7, 5 * o.mouth); ctx.fillStyle = '#3A0A1A'; ctx.fill(); }
+  else if (ev <= .5) { ctx.beginPath(); ctx.arc(30, -82, 6, .3, PI - .3); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
+  rr(27, -84, 5, 9, 1.5); fo('#fff', 1.5); rr(32, -84, 5, 9, 1.5); fo('#fff', 1.5);
+  ctx.save(); ctx.translate(18, -60); ctx.rotate(o.throwA ?? .6); ell(0, 10, 7, 13); fo(fur); if (o.acorn) acornDraw(0, 26, 1); ctx.restore();
+  if (o.crown && ev > .5) { ctx.save(); ctx.translate(8, -122); poly([[-16, 0], [-18, -16], [-8, -7], [0, -20], [8, -7], [18, -16], [16, 0]]); fo('#FFC83D', 3); circ(0, -5, 3); ctx.fillStyle = '#C0123C'; ctx.fill(); ctx.restore(); }
+  if (hit > 0) { circ(0, -62, 75); ctx.fillStyle = `rgba(255,255,255,${.7 * hit})`; ctx.fill(); }
+  ctx.restore();
+}
+function squirrelBoss(b, dt, L, pcx, pcy) {
+  const rage = b.hp < b.max * .5, frozen = b.frz > 0;
+  if (frozen && b.state !== 'leap') return;
+  if (b.state === 'idle') {
+    b.face = Math.sign(P.x - b.x) || -1; b.x += Math.sin(T * 1.3) * 60 * dt; b.ph += dt * 2;
+    b.atk -= dt * (rage ? 1.5 : 1);
+    if (b.atk <= 0) {
+      b.atk = L === 10 ? 1.9 : 2.5;
+      const opts = ['acorns', 'leap', 'summon', 'acorns', 'leap']; if (L === 10) opts.push('rain', 'rain');
+      const a = en.length > 5 && 0 ? 'acorns' : pick(opts);
+      if (a === 'acorns') { b.state = 'throw'; b.st = .5; }
+      else if (a === 'leap') { b.state = 'leap'; b.tx = clamp(P.x, 140, 1100); b.vy = -880; b.vx = (b.tx - b.x) / .93; sfx('jump'); }
+      else if (a === 'summon') { if (en.length < 6) for (let i = 0; i < 2; i++) en.push(makeSquirrel(b.x - 90 - i * 40, -1)); }
+      else if (a === 'rain') { banner('ACORN RAIN!', 1); for (let i = 0; i < (rage ? 10 : 7); i++) eb.push({ x: rnd(60, b.x - 120), y: -40 - rnd(0, 300), vx: rnd(-30, 30), vy: rnd(120, 220), g: 500, r: 11, t: 0, kind: 'acorn' }); }
+    }
+  } else if (b.state === 'throw') {
+    b.st -= dt;
+    if (b.st <= 0) { const [hx, hy] = bossHead(); const n = (L === 10 ? 7 : 5) + (rage ? 2 : 0); for (let i = 0; i < n; i++) throwAcorn(hx, hy, P.x + (i - (n - 1) / 2) * 95, pcy, rnd(.85, 1.2)); b.state = 'idle'; }
+  } else if (b.state === 'leap') {
+    b.vy += 1900 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.ph += dt * 8;
+    if (b.y >= G && b.vy > 0) {
+      b.y = G; b.state = 'return'; S.shake = 16; sfx('boom'); burst(b.x, G, '#6b4a2e', 26, 380); parts.push({ x: b.x, y: G - 10, vx: 0, vy: 0, t: 0, life: .4, kind: 'ring', r: 260 });
+      if (P.ground && Math.abs(P.x - b.x) < 250) hurtPlayer(b.x);
+    }
+  } else if (b.state === 'return') {
+    const d = b.home - b.x; b.face = Math.sign(d) || -1; b.x += Math.sign(d) * Math.min(Math.abs(d), 430 * dt); b.ph += dt * 12;
+    if (Math.abs(d) < 4) { b.state = 'idle'; b.face = -1; }
+  }
+  b.x = clamp(b.x, 100, 1180);
+  const [hx, hy, hr] = bossHead();
+  if (!frozen && circleBox(hx, hy + 20 * b.s, hr * .75)) hurtPlayer(b.x);
+}
 function explode(x, y) {
   sfx('boom'); S.shake = Math.max(S.shake, 10); burst(x, y, null, 30, 450, 'spark'); burst(x, y, '#A66BE0', 12, 250);
   parts.push({ x, y, vx: 0, vy: 0, t: 0, life: .35, kind: 'ring', r: 150 });
@@ -655,8 +725,9 @@ function superStrike() {
 // ------------------------------------------------------------ update
 function spawnEnemy() {
   const L = S.level, r = Math.random();
-  let type = L === 1 ? (r < .55 ? 'flower' : 'walker') : (r < .36 ? 'flower' : r < .7 ? 'walker' : 'flyer');
-  if (S.boss) type = r < .6 ? 'walker' : 'flyer';
+  let type = L === 1 ? (r < .55 ? 'flower' : 'walker') : L === 2 ? (r < .36 ? 'flower' : r < .7 ? 'walker' : 'flyer') : (r < .3 ? 'flower' : r < .52 ? 'walker' : r < .74 ? 'flyer' : 'squirrel');
+  if (S.boss) type = r < .6 ? 'squirrel' : 'flyer';
+  if (type === 'squirrel') { const side = Math.random() < .55 ? 1 : -1; en.push(makeSquirrel(S.boss ? S.boss.x - 80 : side > 0 ? W + 50 : -50, -side)); return; }
   if (type === 'flower') {
     let x, tries = 0; do { x = rnd(420, 1220); tries++; } while (tries < 20 && (Math.abs(x - P.x) < 220 || en.some(e => e.type === 'flower' && !e.dead && Math.abs(e.x - x) < 120)));
     en.push({ type, x, size: rnd(85, 105), grow: 0, phase: rnd(0, 6), hp: 3 + .6 * L, ft: rnd(1.5, 3), hit: 0, hx: x, hy: G - 100 });
@@ -762,6 +833,14 @@ function update(dt) {
       e.hop -= dt; if (L >= 4 && e.hop <= 0 && e.y >= G && Math.abs(P.x - e.x) < 260) { e.vy = -520; e.hop = rnd(1.5, 3); }
       e.vy += 1800 * dt; e.y = Math.min(G, e.y + e.vy * dt); if (e.y >= G) e.vy = 0;
       if (circleBox(e.x, e.y - 40 * e.s, 30 * e.s)) hurtPlayer(e.x);
+    } else if (e.type === 'squirrel') {
+      const dir = Math.sign(P.x - e.x) || 1; e.face = dir; e.tt -= dt;
+      if (e.throwT > 0) { e.throwT -= dt; if (e.throwT <= 0) { throwAcorn(e.x + dir * 20 * e.s, e.y - 95 * e.s, P.x, pcy, rnd(.75, 1)); } }
+      else { e.ph += dt * e.sp / 12; e.x += (dir * e.sp + e.kb) * dt; if (e.tt <= 0 && Math.abs(P.x - e.x) < 750 && e.x > 0 && e.x < W) { e.throwT = .35; e.tt = rnd(2, 3.4) * Math.max(.55, 1.3 - L * .06); } }
+      e.kb *= Math.pow(.01, dt);
+      if (e.y >= G && Math.random() < dt * .7) e.vy = -460;
+      e.vy += 1800 * dt; e.y = Math.min(G, e.y + e.vy * dt); if (e.y >= G) e.vy = 0;
+      if (circleBox(e.x, e.y - 55 * e.s, 36 * e.s)) hurtPlayer(e.x);
     } else if (e.type === 'flyer') {
       e.ph += dt;
       if (e.state === 'float') {
@@ -777,7 +856,8 @@ function update(dt) {
   if (b) {
     b.hit = Math.max(0, b.hit - dt); b.frz = Math.max(0, (b.frz || 0) - dt);
     if (!b.dead) {
-      if (b.grow < 1) { b.grow = Math.min(1, b.grow + dt / 2.2); S.shake = Math.max(S.shake, 5); if (b.grow >= 1 && !b.roared) { b.roared = true; sfx('roar'); S.shake = 14; banner(L === 10 ? 'THE EVIL FLOWER QUEEN!!' : 'THE GIANT EVIL FLOWER!!', 1.8); } }
+      if (b.grow < 1) { b.grow = Math.min(1, b.grow + dt / 2.2); S.shake = Math.max(S.shake, 5); if (b.grow >= 1 && !b.roared) { b.roared = true; sfx('roar'); S.shake = 14; if (b.kind === 'squirrel') { sfx('boom'); burst(b.x, G, '#6b4a2e', 30, 420); } banner(L === 10 ? 'THE SQUIRREL KING!!' : 'THE GIANT EVIL SQUIRREL!!', 1.8); } }
+      else if (b.kind === 'squirrel') squirrelBoss(b, dt, L, pcx, pcy);
       else {
         b.arms = Math.min(1, b.arms + dt * 2);
         const rage = b.hp < b.max * .5; b.atk -= (b.frz > 0 ? 0 : dt) * (rage ? 1.5 : 1);
@@ -881,7 +961,7 @@ function drawProj() {
     cols.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, -18 + i * 6 + wob, len, 6); });
     ctx.restore(); sparkle(ex, ey, 26 + 6 * Math.sin(T * 30), '#fff'); circ(mx, my, 14); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fill();
   }
-  for (const s of eb) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.t * 8); circ(0, 0, s.r + 6); ctx.fillStyle = 'rgba(255,40,90,.25)'; ctx.fill(); starP(0, 0, s.r + 3, 6, .6); fo('#5A1240', 2.5); circ(0, 0, 3); ctx.fillStyle = '#FF4D6D'; ctx.fill(); ctx.restore(); }
+  for (const s of eb) { if (s.kind === 'acorn') { acornDraw(s.x, s.y, 1.25, s.t * 9); continue; } ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.t * 8); circ(0, 0, s.r + 6); ctx.fillStyle = 'rgba(255,40,90,.25)'; ctx.fill(); starP(0, 0, s.r + 3, 6, .6); fo('#5A1240', 2.5); circ(0, 0, 3); ctx.fillStyle = '#FF4D6D'; ctx.fill(); ctx.restore(); }
 }
 function drawPick(p) {
   const y = p.y + Math.sin(T * 5 + p.x) * 3, blink = p.t > 6.5 && Math.floor(T * 10) % 2;
@@ -903,11 +983,18 @@ function drawWorld() {
   if (b) {
     const bev = b.dead ? 1 - ease((b.deadT - 1) / 1) : 1;
     let hit = b.hit / .15 * .55; if (b.dead && b.deadT < 1) hit = .5 + .5 * Math.sin(T * 40);
+    if (b.kind === 'squirrel') {
+      const yy = b.y - 700 * (1 - ease(b.grow));
+      ell(b.state === 'leap' ? b.tx : b.x, G + 6, 70 * b.s * (b.state === 'leap' ? .6 + .4 * Math.sin(T * 20) ** 2 : 1), 12 * b.s, 0); ctx.fillStyle = b.state === 'leap' ? 'rgba(200,0,60,.35)' : 'rgba(0,0,0,.2)'; ctx.fill();
+      squirrelDraw(b.x, yy, b.s, b.face, T, { ev: bev, run: b.ph, hit, crown: S.level === 10, acorn: b.state === 'throw', throwA: b.state === 'throw' ? -1.5 : .6, mouth: (b.grow < 1 || b.state === 'throw' || b.state === 'leap') ? 1 : .25, ph: b.ph });
+    } else {
     if (b.grow < 1 && S.mode === 'play') burst(b.x + rnd(-80, 80), G, '#6b4a2e', 1, 200);
     flower(b.x, b.y, b.size, b.grow, T, bev, hit, b.phase, b.grow < 1 ? 1 : null, -1, b.arms * bev, S.level === 10);
+    }
   }
   for (const e of en) { if (e.type === 'flower') flower(e.x, G + 2, e.size, e.grow, T, 1, e.hit / .15, e.phase, null, Math.sign(P.x - e.x)); }
   for (const e of en) if (e.type === 'walker') walkerDraw(e);
+  for (const e of en) if (e.type === 'squirrel') squirrelDraw(e.x, e.y, e.s, e.face, T, { run: e.ph, hit: e.hit / .15, acorn: e.throwT > 0, throwA: e.throwT > 0 ? -1.4 : .6, ph: e.ph, mouth: e.throwT > 0 ? 1 : .2 });
   for (const e of en) if (e.frz > 0 && e.type !== 'flyer') { const c = enemyCircles(e)[0]; if (c) ice(c[0], c[1], c[2] * 1.25, e.frz); }
   if (b && b.frz > 0 && !b.dead) { const [x, y, r] = bossHead(); ice(x, y, r * 1.3, b.frz); }
   for (const p of picks) drawPick(p);
@@ -944,7 +1031,7 @@ function drawHUD() {
   txt(sup >= 100 ? 'Sister Power READY!' : 'Sister Power', 213, 75, 15, '#fff', '#4a1060', 4);
   txt(`Level ${L}`, W / 2, 30, 34, '#fff', '#5a1e78', 7);
   rr(W / 2 - 160, 54, 320, 18, 9); ctx.fillStyle = 'rgba(40,14,60,.6)'; ctx.fill();
-  if (S.boss) { const p = clamp(S.boss.hp / S.boss.max); rr(W / 2 - 157, 57, 314 * p, 12, 6); ctx.fillStyle = '#C0123C'; if (p > 0) ctx.fill(); txt(L === 10 ? 'Flower Queen' : 'Giant Flower', W / 2, 88, 18, '#FFD6EA', '#4a1060', 4); }
+  if (S.boss) { const p = clamp(S.boss.hp / S.boss.max); rr(W / 2 - 157, 57, 314 * p, 12, 6); ctx.fillStyle = '#C0123C'; if (p > 0) ctx.fill(); txt(L === 10 ? 'Squirrel King' : 'Giant Squirrel', W / 2, 88, 18, '#FFD6EA', '#4a1060', 4); }
   else { const p = clamp(kills / LV[L].kills); rr(W / 2 - 157, 57, 314 * p, 12, 6); ctx.fillStyle = '#4CD964'; if (p > 0) ctx.fill(); txt(`${kills} / ${LV[L].kills}`, W / 2, 88, 22, '#fff', '#4a1060', 4); }
   rr(W - 330, 12, 236, 86, 22); ctx.fillStyle = 'rgba(40,14,60,.7)'; ctx.fill();
   ['malak', 'judy'].forEach((w, i) => {
